@@ -13,11 +13,18 @@ namespace VitaCoreAI.Services
     {
         private readonly HttpClient _httpClient;
         private readonly string _apiKey;
-        private const string ModelAdi = "gemini-2.5-flash";
+
+        // Birincil model yoğunluk (503) verirse otomatik yedek modellere geçer
+        private readonly string[] _modeller = new[]
+        {
+            "gemini-3.5-flash-lite",
+            "gemini-3-flash",
+            "gemini-2.5-flash-lite"
+        };
 
         public GeminiYapayZekaServisi()
         {
-            _httpClient = new HttpClient();
+            _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             _apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? string.Empty;
         }
 
@@ -28,8 +35,6 @@ namespace VitaCoreAI.Services
                 throw new InvalidOperationException(
                     "GEMINI_API_KEY ortam değişkeni bulunamadı. Lütfen PowerShell'de [Environment]::SetEnvironmentVariable(\"GEMINI_API_KEY\", \"ANAHTARINIZ\", \"User\") komutunu çalıştırıp Visual Studio'yu yeniden başlatın.");
             }
-
-            string url = $"https://generativelanguage.googleapis.com/v1beta/models/{ModelAdi}:generateContent?key={_apiKey}";
 
             object requestBody = jsonModu
                 ? new
@@ -43,25 +48,46 @@ namespace VitaCoreAI.Services
                 };
 
             string jsonPayload = JsonSerializer.Serialize(requestBody);
-            using var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+            string sonHata = string.Empty;
 
-            HttpResponseMessage response = await _httpClient.PostAsync(url, content);
-            string responseText = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
+            foreach (var model in _modeller)
             {
-                throw new Exception($"Gemini API Hatası ({(int)response.StatusCode}): {responseText}");
+                for (int deneme = 1; deneme <= 2; deneme++)
+                {
+                    string url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={_apiKey}";
+                    using var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+                    HttpResponseMessage response = await _httpClient.PostAsync(url, content);
+                    string responseText = await response.Content.ReadAsStringAsync();
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        using JsonDocument doc = JsonDocument.Parse(responseText);
+                        string? yanit = doc.RootElement
+                            .GetProperty("candidates")[0]
+                            .GetProperty("content")
+                            .GetProperty("parts")[0]
+                            .GetProperty("text")
+                            .GetString();
+
+                        return yanit ?? string.Empty;
+                    }
+
+                    sonHata = $"Model ({model}) Hatası ({(int)response.StatusCode}): {responseText}";
+
+                    // 503 (Yoğunluk) veya 429 (Hız sınırı) ise kısa bekleyip tekrar dene
+                    if ((int)response.StatusCode == 503 || (int)response.StatusCode == 429)
+                    {
+                        await Task.Delay(1200);
+                        continue;
+                    }
+
+                    // 404 gibi kalıcı bir model hatasıysa beklemeden diğer yedek modele geç
+                    break;
+                }
             }
 
-            using JsonDocument doc = JsonDocument.Parse(responseText);
-            string? yanit = doc.RootElement
-                .GetProperty("candidates")[0]
-                .GetProperty("content")
-                .GetProperty("parts")[0]
-                .GetProperty("text")
-                .GetString();
-
-            return yanit ?? string.Empty;
+            throw new Exception($"Tüm yapay zeka modelleri şu an yoğun veya erişilemiyor.\nDetay: {sonHata}");
         }
 
         public async Task<List<AyristirilmisOgunDto>> DogalDildenOgunAyristirAsync(string kullaniciMetni)

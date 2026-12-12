@@ -1,29 +1,31 @@
-﻿
-using VitaCoreAI.Data;
-using DevExpress.Skins;
-using DevExpress.UserSkins;
+﻿using DevExpress.LookAndFeel;
 using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.IO;
 using System.Windows.Forms;
+using VitaCoreAI.Data;
+using VitaCoreAI.Forms;
 
 namespace VitaCoreAI
 {
     internal static class Program
     {
-        /// <summary>
-        /// The main entry point for the application.
-        /// </summary>
         [STAThread]
         static void Main()
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+            ApplicationConfiguration.Initialize();
+            UserLookAndFeel.Default.SetSkinStyle("WXI");
+
+            // Yeni kolonlar (Protein/Lif hedefleri) eklendiği için eski db varsa sıfırdan temiz şemayla oluştur
             using (var db = new AppDbContext())
             {
                 db.Database.EnsureCreated();
             }
-            Application.Run(new Form1());
+
+            using var sihirbaz = new FormGirisSihirbazi();
+            if (sihirbaz.ShowDialog() == DialogResult.OK && sihirbaz.SecilenKullanici != null)
+            {
+                Application.Run(new Form1(sihirbaz.SecilenKullanici.Id));
+            }
         }
     }
 }

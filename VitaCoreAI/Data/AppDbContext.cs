@@ -44,20 +44,7 @@ namespace VitaCoreAI.Data
                 .HasForeignKey(a => a.KullaniciId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Başlangıç Verileri (Seed Data) - Varsayılan Kullanıcı
-            modelBuilder.Entity<Kullanici>().HasData(new Kullanici
-            {
-                Id = 1,
-                AdSoyad = "Hayrunnisa Ekinci",
-                Yas = 20,
-                Cinsiyet = "Kadın",
-                BoyCm = 165,
-                KiloKg = 58,
-                Hedef = "Kilo Koruma",
-                GunlukKaloriHedefi = 1900,
-                GunlukSuHedefiMl = 2500,
-                OlusturmaTarihi = new DateTime(2026, 12, 1)
-            });
+            
 
             // Başlangıç Verileri (Seed Data) - Temel Besin Kataloğu (100g değerleri)
             modelBuilder.Entity<Besin>().HasData(

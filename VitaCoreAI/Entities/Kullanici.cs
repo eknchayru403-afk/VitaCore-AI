@@ -10,8 +10,8 @@ namespace VitaCoreAI.Entities
 
         public string AdSoyad { get; set; } = string.Empty;
         public int Yas { get; set; }
-        public string Cinsiyet { get; set; } = "Kadın"; // Kadın / Erkek
-        public string Hedef { get; set; } = "Kilo Koruma"; // Kilo Verme / Kilo Alma / Kilo Koruma
+        public string Cinsiyet { get; set; } = "Kadın";
+        public string Hedef { get; set; } = "Kilo Koruma";
 
         public double BoyCm
         {
@@ -35,14 +35,17 @@ namespace VitaCoreAI.Entities
             }
         }
 
+        // Kişiye özel dinamik hesaplanan tüm günlük hedefler
         public double GunlukKaloriHedefi { get; set; }
-        public double GunlukSuHedefiMl { get; set; } = 2500;
+        public double GunlukProteinHedefi { get; set; }
+        public double GunlukKarbonhidratHedefi { get; set; }
+        public double GunlukYagHedefi { get; set; }
+        public double GunlukLifHedefi { get; set; }
+        public double GunlukSuHedefiMl { get; set; }
 
-        // İlişkiler (Navigation Properties)
         public ICollection<OgunKaydi> OgunKayitlari { get; set; } = new List<OgunKaydi>();
         public ICollection<AktiviteVeSuKaydi> AktiviteKayitlari { get; set; } = new List<AktiviteVeSuKaydi>();
 
-        // Vücut Kitle İndeksi (BMI) hesaplayan metot
         public double BmiHesapla()
         {
             double boyMetre = BoyCm / 100.0;
