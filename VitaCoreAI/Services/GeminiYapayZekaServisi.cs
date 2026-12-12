@@ -1,0 +1,132 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using VitaCoreAI.Entities;
+
+namespace VitaCoreAI.Services
+{
+    public class GeminiYapayZekaServisi : IYapayZekaServisi
+    {
+        private readonly HttpClient _httpClient;
+        private readonly string _apiKey;
+        private const string ModelAdi = "gemini-2.5-flash";
+
+        public GeminiYapayZekaServisi()
+        {
+            _httpClient = new HttpClient();
+            _apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? string.Empty;
+        }
+
+        private async Task<string> GeminiIstegiGonderAsync(string prompt, bool jsonModu = false)
+        {
+            if (string.IsNullOrWhiteSpace(_apiKey))
+            {
+                throw new InvalidOperationException(
+                    "GEMINI_API_KEY ortam değişkeni bulunamadı. Lütfen PowerShell'de [Environment]::SetEnvironmentVariable(\"GEMINI_API_KEY\", \"ANAHTARINIZ\", \"User\") komutunu çalıştırıp Visual Studio'yu yeniden başlatın.");
+            }
+
+            string url = $"https://generativelanguage.googleapis.com/v1beta/models/{ModelAdi}:generateContent?key={_apiKey}";
+
+            object requestBody = jsonModu
+                ? new
+                {
+                    contents = new[] { new { parts = new[] { new { text = prompt } } } },
+                    generationConfig = new { responseMimeType = "application/json" }
+                }
+                : new
+                {
+                    contents = new[] { new { parts = new[] { new { text = prompt } } } }
+                };
+
+            string jsonPayload = JsonSerializer.Serialize(requestBody);
+            using var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+
+            HttpResponseMessage response = await _httpClient.PostAsync(url, content);
+            string responseText = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new Exception($"Gemini API Hatası ({(int)response.StatusCode}): {responseText}");
+            }
+
+            using JsonDocument doc = JsonDocument.Parse(responseText);
+            string? yanit = doc.RootElement
+                .GetProperty("candidates")[0]
+                .GetProperty("content")
+                .GetProperty("parts")[0]
+                .GetProperty("text")
+                .GetString();
+
+            return yanit ?? string.Empty;
+        }
+
+        public async Task<List<AyristirilmisOgunDto>> DogalDildenOgunAyristirAsync(string kullaniciMetni)
+        {
+            string prompt = $@"
+Sen bir beslenme veri ayrıştırıcısısın. Kullanıcının yazdığı yemek cümlesini analiz et ve içindeki her bir besini tahmini gramajı ve toplam besin değerleriyle birlikte JSON dizisi olarak döndür.
+Öğün tipi sadece şunlardan biri olabilir: ""Sabah"", ""Öğle"", ""Akşam"", ""Ara Öğün"". (Belirtilmemişse içeriğe göre en mantıklısını seç).
+
+Kullanıcı metni: ""{kullaniciMetni}""
+
+Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
+[
+  {{
+    ""BesinAdi"": ""Haşlanmış Yumurta"",
+    ""OgunTipi"": ""Sabah"",
+    ""Gramaj"": 100,
+    ""Kalori"": 155,
+    ""Protein"": 13,
+    ""Karbonhidrat"": 1.1,
+    ""Yag"": 11
+  }}
+]";
+
+            string jsonYanit = await GeminiIstegiGonderAsync(prompt, jsonModu: true);
+
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            var liste = JsonSerializer.Deserialize<List<AyristirilmisOgunDto>>(jsonYanit, options);
+            return liste ?? new List<AyristirilmisOgunDto>();
+        }
+
+        public async Task<string> GunlukDiyetisyenAnaliziYapAsync(Kullanici kullanici, List<OgunKaydi> gunlukOgunler, double toplamSuMl)
+        {
+            string ogunListesiMetni = gunlukOgunler.Any()
+                ? string.Join("\n", gunlukOgunler.Select(o => $"- {o.OgunTipi}: {o.Besin?.Ad ?? "Besin"} ({o.Gramaj}g) -> {o.ToplamKalori} kcal"))
+                : "Henüz öğün kaydı girilmemiş.";
+
+            double alinanKalori = gunlukOgunler.Sum(o => o.ToplamKalori);
+
+            string prompt = $@"
+Sen uzman, motive edici ve bilimsel konuşan bir Türk diyetisyensin. Aşağıdaki kullanıcı verilerine göre kısa, maddeli ve uygulanabilir bir günlük değerlendirme yap (en fazla 180 kelime):
+
+Kullanıcı: {kullanici.AdSoyad}, {kullanici.Yas} yaş, {kullanici.BoyCm} cm, {kullanici.KiloKg} kg (BMI: {kullanici.BmiHesapla()})
+Hedef: {kullanici.Hedef}
+Günlük Kalori Hedefi: {kullanici.GunlukKaloriHedefi} kcal | Bugün Alınan: {alinanKalori} kcal
+Günlük Su Hedefi: {kullanici.GunlukSuHedefiMl} ml | Bugün İçilen: {toplamSuMl} ml
+
+Bugün Yenilenler:
+{ogunListesiMetni}
+
+Lütfen:
+1. Mevcut durumu (kalori ve su dengesini) kısaca yorumla.
+2. Günün geri kalanı için somut 2 beslenme önerisi ver.";
+
+            return await GeminiIstegiGonderAsync(prompt, jsonModu: false);
+        }
+
+        public async Task<string> MalzemelerleTarifOnerAsync(string malzemeler, double kalanKalori)
+        {
+            string prompt = $@"
+Elimdeki malzemeler: {malzemeler}
+Kalan kalori hakkım: yaklaşık {kalanKalori} kcal.
+
+Bu malzemeleri kullanarak kalan kalori hedefime uygun, pratik ve sağlıklı 1 yemek tarifi öner. Malzeme ölçülerini, yaklaşık kalorisini ve kısa hazırlanışını maddeler halinde yaz.";
+
+            return await GeminiIstegiGonderAsync(prompt, jsonModu: false);
+        }
+    }
+}
