@@ -16,7 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Data\" />
     <Folder Include="Forms\" />
     <Folder Include="Services\" />
   </ItemGroup>

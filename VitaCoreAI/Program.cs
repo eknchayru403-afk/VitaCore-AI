@@ -1,4 +1,6 @@
-﻿using DevExpress.Skins;
+﻿
+using VitaCoreAI.Data;
+using DevExpress.Skins;
 using DevExpress.UserSkins;
 using System;
 using System.Collections.Generic;
@@ -17,6 +19,10 @@ namespace VitaCoreAI
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            using (var db = new AppDbContext())
+            {
+                db.Database.EnsureCreated();
+            }
             Application.Run(new Form1());
         }
     }
