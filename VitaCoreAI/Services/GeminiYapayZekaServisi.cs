@@ -14,21 +14,19 @@ namespace VitaCoreAI.Services
         private readonly HttpClient _httpClient;
         private readonly string _apiKey;
 
-        // Birincil model yoğunluk (503) verirse otomatik yedek modellere geçer
         private readonly string[] _modeller = new[]
-        {
-            "gemini-3.5-flash-lite",
-            "gemini-3-flash",
-            "gemini-2.5-flash-lite"
-        };
-
+ {
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash",
+    "gemini-3.5-pro"
+};
         public GeminiYapayZekaServisi()
         {
-            _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(35) };
             _apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? string.Empty;
         }
 
-        private async Task<string> GeminiIstegiGonderAsync(string prompt, bool jsonModu = false)
+        private async Task<string> GeminiIstegiGonderAsync(object requestBody)
         {
             if (string.IsNullOrWhiteSpace(_apiKey))
             {
@@ -36,23 +34,11 @@ namespace VitaCoreAI.Services
                     "GEMINI_API_KEY ortam değişkeni bulunamadı. Lütfen PowerShell'de [Environment]::SetEnvironmentVariable(\"GEMINI_API_KEY\", \"ANAHTARINIZ\", \"User\") komutunu çalıştırıp Visual Studio'yu yeniden başlatın.");
             }
 
-            object requestBody = jsonModu
-                ? new
-                {
-                    contents = new[] { new { parts = new[] { new { text = prompt } } } },
-                    generationConfig = new { responseMimeType = "application/json" }
-                }
-                : new
-                {
-                    contents = new[] { new { parts = new[] { new { text = prompt } } } }
-                };
-
             string jsonPayload = JsonSerializer.Serialize(requestBody);
             string sonHata = string.Empty;
-
             foreach (var model in _modeller)
             {
-                for (int deneme = 1; deneme <= 2; deneme++)
+                for (int deneme = 1; deneme <= 3; deneme++)
                 {
                     string url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={_apiKey}";
                     using var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
@@ -75,26 +61,39 @@ namespace VitaCoreAI.Services
 
                     sonHata = $"Model ({model}) Hatası ({(int)response.StatusCode}): {responseText}";
 
-                    // 503 (Yoğunluk) veya 429 (Hız sınırı) ise kısa bekleyip tekrar dene
                     if ((int)response.StatusCode == 503 || (int)response.StatusCode == 429)
                     {
-                        await Task.Delay(1200);
+                        await Task.Delay(2000 * deneme); // 2 sn, sonra 4 sn bekleyip tekrar dener
                         continue;
                     }
 
-                    // 404 gibi kalıcı bir model hatasıysa beklemeden diğer yedek modele geç
                     break;
                 }
             }
-
             throw new Exception($"Tüm yapay zeka modelleri şu an yoğun veya erişilemiyor.\nDetay: {sonHata}");
+        }
+
+        private async Task<string> MetinIstegiGonderAsync(string prompt, bool jsonModu = false)
+        {
+            object requestBody = jsonModu
+                ? new
+                {
+                    contents = new[] { new { parts = new[] { new { text = prompt } } } },
+                    generationConfig = new { responseMimeType = "application/json" }
+                }
+                : new
+                {
+                    contents = new[] { new { parts = new[] { new { text = prompt } } } }
+                };
+
+            return await GeminiIstegiGonderAsync(requestBody);
         }
 
         public async Task<List<AyristirilmisOgunDto>> DogalDildenOgunAyristirAsync(string kullaniciMetni)
         {
             string prompt = $@"
 Sen bir beslenme veri ayrıştırıcısısın. Kullanıcının yazdığı yemek cümlesini analiz et ve içindeki her bir besini tahmini gramajı ve toplam besin değerleriyle birlikte JSON dizisi olarak döndür.
-Öğün tipi sadece şunlardan biri olabilir: ""Sabah"", ""Öğle"", ""Akşam"", ""Ara Öğün"". (Belirtilmemişse içeriğe göre en mantıklısını seç).
+Öğün tipi sadece şunlardan biri olabilir: ""Sabah"", ""Öğle"", ""Akşam"", ""Ara Öğün"".
 
 Kullanıcı metni: ""{kullaniciMetni}""
 
@@ -111,11 +110,60 @@ Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
   }}
 ]";
 
-            string jsonYanit = await GeminiIstegiGonderAsync(prompt, jsonModu: true);
-
+            string jsonYanit = await MetinIstegiGonderAsync(prompt, jsonModu: true);
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            var liste = JsonSerializer.Deserialize<List<AyristirilmisOgunDto>>(jsonYanit, options);
-            return liste ?? new List<AyristirilmisOgunDto>();
+            return JsonSerializer.Deserialize<List<AyristirilmisOgunDto>>(jsonYanit, options) ?? new List<AyristirilmisOgunDto>();
+        }
+
+        public async Task<List<AyristirilmisOgunDto>> GorseldenOgunAyristirAsync(byte[] gorselByteDizisi, string mimeType = "image/jpeg")
+        {
+            string base64Gorsel = Convert.ToBase64String(gorselByteDizisi);
+
+            string prompt = @"
+Bu fotoğraftaki tabağı / yiyecekleri uzman bir diyetisyen gözüyle analiz et.
+Fotoğrafta görünen her bir yiyeceği ayrı ayrı tespit et, porsiyon boyutuna göre tahmini gramajını ve toplam kalori, protein, karbonhidrat, yağ değerlerini hesapla.
+Öğün tipi sadece şunlardan biri olabilir: ""Sabah"", ""Öğle"", ""Akşam"", ""Ara Öğün"". (Yemeğin türüne göre en uygun öğünü seç).
+Eğer fotoğrafta hiçbir yiyecek veya içecek yoksa boş dizi [] döndür.
+
+Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
+[
+  {
+    ""BesinAdi"": ""Izgara Tavuk Göğsü"",
+    ""OgunTipi"": ""Öğle"",
+    ""Gramaj"": 150,
+    ""Kalori"": 248,
+    ""Protein"": 46.5,
+    ""Karbonhidrat"": 0,
+    ""Yag"": 5.4
+  }
+]";
+
+            object requestBody = new
+            {
+                contents = new[]
+                {
+                    new
+                    {
+                        parts = new object[]
+                        {
+                            new { text = prompt },
+                            new
+                            {
+                                inline_data = new
+                                {
+                                    mime_type = mimeType,
+                                    data = base64Gorsel
+                                }
+                            }
+                        }
+                    }
+                },
+                generationConfig = new { responseMimeType = "application/json" }
+            };
+
+            string jsonYanit = await GeminiIstegiGonderAsync(requestBody);
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            return JsonSerializer.Deserialize<List<AyristirilmisOgunDto>>(jsonYanit, options) ?? new List<AyristirilmisOgunDto>();
         }
 
         public async Task<string> GunlukDiyetisyenAnaliziYapAsync(Kullanici kullanici, List<OgunKaydi> gunlukOgunler, double toplamSuMl)
@@ -141,7 +189,7 @@ Lütfen:
 1. Mevcut durumu (kalori ve su dengesini) kısaca yorumla.
 2. Günün geri kalanı için somut 2 beslenme önerisi ver.";
 
-            return await GeminiIstegiGonderAsync(prompt, jsonModu: false);
+            return await MetinIstegiGonderAsync(prompt, jsonModu: false);
         }
 
         public async Task<string> MalzemelerleTarifOnerAsync(string malzemeler, double kalanKalori)
@@ -152,7 +200,7 @@ Kalan kalori hakkım: yaklaşık {kalanKalori} kcal.
 
 Bu malzemeleri kullanarak kalan kalori hedefime uygun, pratik ve sağlıklı 1 yemek tarifi öner. Malzeme ölçülerini, yaklaşık kalorisini ve kısa hazırlanışını maddeler halinde yaz.";
 
-            return await GeminiIstegiGonderAsync(prompt, jsonModu: false);
+            return await MetinIstegiGonderAsync(prompt, jsonModu: false);
         }
     }
 }

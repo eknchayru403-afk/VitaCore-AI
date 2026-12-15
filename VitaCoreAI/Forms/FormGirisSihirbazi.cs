@@ -1,5 +1,7 @@
-﻿using DevExpress.XtraBars.Navigation;
+﻿using DevExpress.Utils.Animation;
+using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -25,17 +27,14 @@ namespace VitaCoreAI.Forms
         private int yuklemeYuzdesi = 0;
         private ProgressBarControl progressSplash = new();
 
-        // Kayıtlı Kullanıcı Kontrolleri
         private LookUpEdit lkpKayitliKullanicilar = new();
 
-        // Yeni Kullanıcı Fiziksel Bilgi Kontrolleri
         private TextEdit txtAdSoyad = new();
         private ComboBoxEdit cmbCinsiyet = new();
         private SpinEdit spnYas = new();
         private SpinEdit spnBoy = new();
         private SpinEdit spnKilo = new();
 
-        // Hedef Seçimi ve Canlı Hesaplama Kontrolleri
         private string _secilenHedef = "Kilo Koruma";
         private PanelControl pnlHedefVerme = new();
         private PanelControl pnlHedefKoruma = new();
@@ -46,10 +45,13 @@ namespace VitaCoreAI.Forms
 
         public FormGirisSihirbazi()
         {
-            Text = "VitaCore AI - Hoş Geldiniz";
-            Size = new Size(880, 580);
+            Text = "🌿 VitaCore AI | Kişisel Sağlık & Beslenme Ekosistemine Hoş Geldiniz";
+            Size = new Size(980, 660);
+            MinimumSize = new Size(910, 620);
             StartPosition = FormStartPosition.CenterScreen;
-            FormBorderStyle = FormBorderStyle.None;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
+            MinimizeBox = true;
 
             ArayuzuOlustur();
             SplashBaslat();
@@ -57,20 +59,9 @@ namespace VitaCoreAI.Forms
 
         private void ArayuzuOlustur()
         {
-            var btnKapat = new SimpleButton
-            {
-                Text = "✕",
-                Size = new Size(36, 36),
-                Location = new Point(Width - 44, 8),
-                Appearance = { Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Color.Gray }
-            };
-            btnKapat.Click += (s, e) => Application.Exit();
-            Controls.Add(btnKapat);
-            btnKapat.BringToFront();
-
             navFrame.Dock = DockStyle.Fill;
             navFrame.AllowTransitionAnimation = DevExpress.Utils.DefaultBoolean.True;
-            navFrame.TransitionType = DevExpress.Utils.Animation.Transitions.SlideFade;
+            navFrame.TransitionType = Transitions.Push; // Akıcı sağdan sola kayma efekti
             Controls.Add(navFrame);
 
             Sayfa1_LogoHazirla();
@@ -82,58 +73,134 @@ namespace VitaCoreAI.Forms
             navFrame.SelectedPage = pageLogo;
         }
 
-        // 1. SAYFA: DESENLİ RENKLİ LOGO AÇILIŞ EKRANI
+        private PanelControl OrtalanmisKapsayiciOlustur(Control sayfa, Color ustRenk, Color altRenk)
+        {
+            var disPanel = new PanelControl
+            {
+                Dock = DockStyle.Fill,
+                BorderStyle = BorderStyles.NoBorder
+            };
+
+            disPanel.Paint += (s, e) =>
+            {
+                using var brush = new LinearGradientBrush(disPanel.ClientRectangle, ustRenk, altRenk, 135f);
+                e.Graphics.FillRectangle(brush, disPanel.ClientRectangle);
+            };
+
+            var icKutu = new PanelControl
+            {
+                Size = new Size(880, 570),
+                BackColor = Color.Transparent,
+                BorderStyle = BorderStyles.NoBorder
+            };
+
+            disPanel.Controls.Add(icKutu);
+            disPanel.Resize += (s, e) =>
+            {
+                icKutu.Location = new Point(
+                    Math.Max(0, (disPanel.Width - icKutu.Width) / 2),
+                    Math.Max(0, (disPanel.Height - icKutu.Height) / 2)
+                );
+                disPanel.Invalidate();
+            };
+
+            sayfa.Controls.Add(disPanel);
+            return icKutu;
+        }
+
+        // 1. SAYFA: RENKLİ & GEOMETRİK DESENLİ LOGO AÇILIŞ EKRANI
         private void Sayfa1_LogoHazirla()
         {
-            var pnl = new PanelControl { Dock = DockStyle.Fill, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
+            var pnl = new PanelControl { Dock = DockStyle.Fill, BorderStyle = BorderStyles.NoBorder };
             pnl.Paint += (s, e) =>
             {
                 Graphics g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
 
+                // Canlı Gece Mavisi - İndigo Gradyan Arka Plan
                 using var bgBrush = new LinearGradientBrush(pnl.ClientRectangle,
-                    Color.FromArgb(15, 23, 42), Color.FromArgb(30, 58, 138), 45f);
+                    Color.FromArgb(15, 23, 42), Color.FromArgb(67, 56, 202), 45f);
                 g.FillRectangle(bgBrush, pnl.ClientRectangle);
 
-                using var penDesen = new Pen(Color.FromArgb(40, 56, 189, 248), 2);
-                for (int r = 140; r <= 340; r += 45)
+                int cx = pnl.Width / 2;
+                int cy = pnl.Height / 2 - 55;
+
+                // Renkli geometrik enerji halkaları
+                Color[] halkaRenkleri = {
+                    Color.FromArgb(55, 16, 185, 129),
+                    Color.FromArgb(45, 56, 189, 248),
+                    Color.FromArgb(35, 236, 72, 153),
+                    Color.FromArgb(25, 245, 158, 11)
+                };
+
+                for (int i = 0; i < 4; i++)
                 {
-                    g.DrawEllipse(penDesen, (pnl.Width - r) / 2, (pnl.Height - r) / 2 - 45, r, r);
+                    int r = 150 + (i * 52);
+                    using var penDesen = new Pen(halkaRenkleri[i], 2.5f);
+                    g.DrawEllipse(penDesen, cx - r / 2, cy - r / 2, r, r);
                 }
 
-                int cx = pnl.Width / 2;
-                int cy = pnl.Height / 2 - 45;
-                using var logoBrush = new LinearGradientBrush(new Rectangle(cx - 55, cy - 55, 110, 110),
-                    Color.FromArgb(16, 185, 129), Color.FromArgb(56, 189, 248), 135f);
-                g.FillEllipse(logoBrush, cx - 55, cy - 55, 110, 110);
+                // Merkez Zümrüt - Turkuaz Gradyan Logo Amblemi
+                using var logoBrush = new LinearGradientBrush(new Rectangle(cx - 58, cy - 58, 116, 116),
+                    Color.FromArgb(16, 185, 129), Color.FromArgb(14, 165, 233), 135f);
+                g.FillEllipse(logoBrush, cx - 58, cy - 58, 116, 116);
 
-                using var beyazKalem = new Pen(Color.White, 5) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+                // İç Nabız & Yaşam Çizgisi Sembolü
+                using var beyazKalem = new Pen(Color.White, 5.5f)
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round,
+                    LineJoin = LineJoin.Round
+                };
                 Point[] sembol = {
-                    new Point(cx - 26, cy - 12),
-                    new Point(cx - 8, cy + 20),
-                    new Point(cx + 8, cy - 16),
-                    new Point(cx + 22, cy + 6),
-                    new Point(cx + 32, cy - 8)
+                    new Point(cx - 28, cy - 10),
+                    new Point(cx - 9, cy + 22),
+                    new Point(cx + 8, cy - 18),
+                    new Point(cx + 22, cy + 8),
+                    new Point(cx + 34, cy - 8)
                 };
                 g.DrawLines(beyazKalem, sembol);
             };
 
             var lblMarka = new LabelControl
             {
-                Text = "VITACORE AI",
-                Location = new Point(315, 345),
-                Appearance = { Font = new Font("Segoe UI", 26f, FontStyle.Bold), ForeColor = Color.White, BackColor = Color.Transparent }
+                Text = "🌿 VITACORE AI",
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Size = new Size(460, 48),
+                Appearance =
+                {
+                    Font = new Font("Segoe UI", 26f, FontStyle.Bold),
+                    ForeColor = Color.White,
+                    BackColor = Color.Transparent,
+                    TextOptions = { HAlignment = DevExpress.Utils.HorzAlignment.Center }
+                }
             };
             var lblSlogan = new LabelControl
             {
-                Text = "Yapay Zeka Destekli Kişisel Sağlık & Beslenme Ekosistemi",
-                Location = new Point(235, 395),
-                Appearance = { Font = new Font("Segoe UI", 11f), ForeColor = Color.FromArgb(148, 163, 184), BackColor = Color.Transparent }
+                Text = "✨ Yapay Zeka Destekli Kişisel Sağlık & Beslenme Ekosistemi",
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Size = new Size(560, 28),
+                Appearance =
+                {
+                    Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(165, 243, 252),
+                    BackColor = Color.Transparent,
+                    TextOptions = { HAlignment = DevExpress.Utils.HorzAlignment.Center }
+                }
             };
 
-            progressSplash.Location = new Point(260, 445);
-            progressSplash.Size = new Size(360, 14);
+            progressSplash.Size = new Size(380, 14);
             progressSplash.Properties.ShowTitle = false;
+
+            pnl.Resize += (s, e) =>
+            {
+                int cx = pnl.Width / 2;
+                int cy = pnl.Height / 2 - 55;
+                lblMarka.Location = new Point(cx - 230, cy + 78);
+                lblSlogan.Location = new Point(cx - 280, cy + 130);
+                progressSplash.Location = new Point(cx - 190, cy + 175);
+                pnl.Invalidate();
+            };
 
             pnl.Controls.AddRange(new Control[] { lblMarka, lblSlogan, progressSplash });
             pageLogo.Controls.Add(pnl);
@@ -141,7 +208,7 @@ namespace VitaCoreAI.Forms
 
         private void SplashBaslat()
         {
-            splashTimer.Interval = 30;
+            splashTimer.Interval = 28;
             splashTimer.Tick += (s, e) =>
             {
                 yuklemeYuzdesi += 2;
@@ -159,48 +226,74 @@ namespace VitaCoreAI.Forms
         // 2. SAYFA: KAYITLI MI YENİ KULLANICI MI?
         private void Sayfa2_KullaniciSecimiHazirla()
         {
-            var pnl = new PanelControl { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 250, 252), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
+            var kutu = OrtalanmisKapsayiciOlustur(pageSecim, Color.FromArgb(238, 242, 255), Color.FromArgb(236, 254, 255));
 
-            pnl.Controls.Add(new LabelControl
+            kutu.Controls.Add(new LabelControl
             {
-                Text = "VitaCore AI'ya Hoş Geldiniz",
-                Location = new Point(275, 55),
-                Appearance = { Font = new Font("Segoe UI", 20f, FontStyle.Bold), ForeColor = Color.FromArgb(15, 23, 42) }
+                Text = "🌟 VitaCore AI'ya Hoş Geldiniz",
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Location = new Point(140, 35),
+                Size = new Size(600, 42),
+                Appearance =
+                {
+                    Font = new Font("Segoe UI", 21f, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(30, 27, 75),
+                    TextOptions = { HAlignment = DevExpress.Utils.HorzAlignment.Center }
+                }
             });
-            pnl.Controls.Add(new LabelControl
+            kutu.Controls.Add(new LabelControl
             {
-                Text = "Devam etmek için profil durumunuzu seçiniz",
-                Location = new Point(305, 98),
-                Appearance = { Font = new Font("Segoe UI", 10.5f), ForeColor = Color.FromArgb(100, 116, 139) }
+                Text = "Sağlıklı yaşam yolculuğunuza başlamak için profil durumunuzu seçin",
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Location = new Point(140, 82),
+                Size = new Size(600, 26),
+                Appearance =
+                {
+                    Font = new Font("Segoe UI", 10.5f),
+                    ForeColor = Color.FromArgb(71, 85, 105),
+                    TextOptions = { HAlignment = DevExpress.Utils.HorzAlignment.Center }
+                }
             });
 
-            var kartKayitli = new PanelControl { Location = new Point(90, 155), Size = new Size(330, 310), BackColor = Color.White };
+            // Sol Kart: Kayıtlı Kullanıcı (Okyanus Mavisi Temalı)
+            var kartKayitli = new PanelControl { Location = new Point(85, 140), Size = new Size(340, 340), BackColor = Color.White };
+            var ustSeritSol = new Panel { Dock = DockStyle.Top, Height = 8, BackColor = Color.FromArgb(14, 165, 233) };
+            kartKayitli.Controls.Add(ustSeritSol);
+
             kartKayitli.Controls.Add(new LabelControl
             {
                 Text = "👤 Kayıtlı Kullanıcıyım",
-                Location = new Point(25, 25),
-                Appearance = { Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = Color.FromArgb(14, 165, 233) }
+                Location = new Point(25, 28),
+                Appearance = { Font = new Font("Segoe UI", 13.5f, FontStyle.Bold), ForeColor = Color.FromArgb(2, 132, 199) }
             });
             kartKayitli.Controls.Add(new LabelControl
             {
-                Text = "Mevcut profilinizi seçerek günlük\nbeslenme takibinize devam edin.",
-                Location = new Point(25, 62),
-                Appearance = { Font = new Font("Segoe UI", 9.5f), ForeColor = Color.Gray }
+                Text = "Mevcut profilinizi seçerek günlük\nbeslenme, su ve kalori takibinize\nkaldığınız yerden devam edin.",
+                Location = new Point(25, 66),
+                Appearance = { Font = new Font("Segoe UI", 9.5f), ForeColor = Color.FromArgb(100, 116, 139) }
             });
 
-            lkpKayitliKullanicilar.Location = new Point(25, 130);
-            lkpKayitliKullanicilar.Size = new Size(280, 34);
+            lkpKayitliKullanicilar.Location = new Point(25, 150);
+            lkpKayitliKullanicilar.Size = new Size(290, 38);
+            lkpKayitliKullanicilar.Properties.Appearance.Font = new Font("Segoe UI", 10f);
             lkpKayitliKullanicilar.Properties.DisplayMember = "AdSoyad";
             lkpKayitliKullanicilar.Properties.ValueMember = "Id";
-            lkpKayitliKullanicilar.Properties.NullText = "Profil seçiniz...";
+            lkpKayitliKullanicilar.Properties.NullText = "🔎 Profil seçiniz...";
+            lkpKayitliKullanicilar.Properties.ShowFooter = false;
+            lkpKayitliKullanicilar.Properties.BestFitMode = BestFitMode.BestFitResizePopup;
+            lkpKayitliKullanicilar.Properties.PopupFormMinSize = new Size(340, 140);
+            lkpKayitliKullanicilar.Properties.Columns.Clear();
+            lkpKayitliKullanicilar.Properties.Columns.Add(new LookUpColumnInfo("AdSoyad", "Ad Soyad", 150));
+            lkpKayitliKullanicilar.Properties.Columns.Add(new LookUpColumnInfo("Hedef", "Hedef", 110));
+            lkpKayitliKullanicilar.Properties.Columns.Add(new LookUpColumnInfo("GunlukKaloriHedefi", "Kalori", 80));
             kartKayitli.Controls.Add(lkpKayitliKullanicilar);
 
             var btnGirisYap = new SimpleButton
             {
-                Text = "Seçili Profille Giriş Yap →",
-                Location = new Point(25, 225),
-                Size = new Size(280, 44),
-                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold), BackColor = Color.FromArgb(14, 165, 233), ForeColor = Color.White }
+                Text = "🚀 Seçili Profille Giriş Yap",
+                Location = new Point(25, 255),
+                Size = new Size(290, 46),
+                Appearance = { Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), BackColor = Color.FromArgb(14, 165, 233), ForeColor = Color.White }
             };
             btnGirisYap.Appearance.Options.UseBackColor = true;
             btnGirisYap.Appearance.Options.UseForeColor = true;
@@ -219,34 +312,37 @@ namespace VitaCoreAI.Forms
             };
             kartKayitli.Controls.Add(btnGirisYap);
 
-            var kartYeni = new PanelControl { Location = new Point(460, 155), Size = new Size(330, 310), BackColor = Color.White };
+            // Sağ Kart: Yeni Kullanıcı (Zümrüt Yeşili Temalı)
+            var kartYeni = new PanelControl { Location = new Point(455, 140), Size = new Size(340, 340), BackColor = Color.White };
+            var ustSeritSag = new Panel { Dock = DockStyle.Top, Height = 8, BackColor = Color.FromArgb(16, 185, 129) };
+            kartYeni.Controls.Add(ustSeritSag);
+
             kartYeni.Controls.Add(new LabelControl
             {
                 Text = "✨ Yeni Kullanıcıyım",
-                Location = new Point(25, 25),
-                Appearance = { Font = new Font("Segoe UI", 13f, FontStyle.Bold), ForeColor = Color.FromArgb(16, 185, 129) }
+                Location = new Point(25, 28),
+                Appearance = { Font = new Font("Segoe UI", 13.5f, FontStyle.Bold), ForeColor = Color.FromArgb(5, 150, 105) }
             });
             kartYeni.Controls.Add(new LabelControl
             {
-                Text = "Boy, kilo, yaş ve hedeflerinizi girin;\nyapay zeka günlük kalori, protein,\nkarbonhidrat, yağ, lif ve su ihtiyacınızı\nkişiye özel hesaplasın.",
-                Location = new Point(25, 62),
-                Appearance = { Font = new Font("Segoe UI", 9.5f), ForeColor = Color.Gray }
+                Text = "Boy, kilo, yaş ve hedeflerinizi girin;\nyapay zeka günlük kalori, protein,\nkarbonhidrat, yağ, lif ve su ihtiyacınızı\nsize özel hesaplasın! 🥗💧",
+                Location = new Point(25, 66),
+                Appearance = { Font = new Font("Segoe UI", 9.5f), ForeColor = Color.FromArgb(100, 116, 139) }
             });
 
             var btnYeniBasla = new SimpleButton
             {
-                Text = "Yeni Profil Oluştur →",
-                Location = new Point(25, 225),
-                Size = new Size(280, 44),
-                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold), BackColor = Color.FromArgb(16, 185, 129), ForeColor = Color.White }
+                Text = "🌿 Yeni Profil Oluştur →",
+                Location = new Point(25, 255),
+                Size = new Size(290, 46),
+                Appearance = { Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), BackColor = Color.FromArgb(16, 185, 129), ForeColor = Color.White }
             };
             btnYeniBasla.Appearance.Options.UseBackColor = true;
             btnYeniBasla.Appearance.Options.UseForeColor = true;
             btnYeniBasla.Click += (s, e) => navFrame.SelectedPage = pageBilgiler;
             kartYeni.Controls.Add(btnYeniBasla);
 
-            pnl.Controls.AddRange(new Control[] { kartKayitli, kartYeni });
-            pageSecim.Controls.Add(pnl);
+            kutu.Controls.AddRange(new Control[] { kartKayitli, kartYeni });
         }
 
         private void KayitliKullanicilariYukle()
@@ -257,54 +353,76 @@ namespace VitaCoreAI.Forms
             if (liste.Any()) lkpKayitliKullanicilar.EditValue = liste.First().Id;
         }
 
-        // 3. SAYFA: FİZİKSEL BİLGİLER (BOY, KİLO, YAŞ, CİNSİYET)
+        // 3. SAYFA: FİZİKSEL BİLGİLER
         private void Sayfa3_FizikselBilgilerHazirla()
         {
-            var pnl = new PanelControl { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 250, 252), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
+            var kutu = OrtalanmisKapsayiciOlustur(pageBilgiler, Color.FromArgb(245, 243, 255), Color.FromArgb(238, 242, 255));
 
-            pnl.Controls.Add(new LabelControl
+            kutu.Controls.Add(new LabelControl
             {
-                Text = "Adım 1 / 2 : Fiziksel Bilgileriniz",
-                Location = new Point(240, 45),
-                Appearance = { Font = new Font("Segoe UI", 18f, FontStyle.Bold), ForeColor = Color.FromArgb(15, 23, 42) }
+                Text = "📋 Adım 1 / 2 : Fiziksel Bilgileriniz",
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Location = new Point(140, 28),
+                Size = new Size(600, 38),
+                Appearance =
+                {
+                    Font = new Font("Segoe UI", 19f, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(49, 46, 129),
+                    TextOptions = { HAlignment = DevExpress.Utils.HorzAlignment.Center }
+                }
             });
-            pnl.Controls.Add(new LabelControl
+            kutu.Controls.Add(new LabelControl
             {
-                Text = "Metabolizma hızınızı doğru hesaplayabilmemiz için bilgilerinizi girin",
-                Location = new Point(235, 85),
-                Appearance = { Font = new Font("Segoe UI", 10f), ForeColor = Color.Gray }
+                Text = "Metabolizma hızınızı bilimsel olarak hesaplayabilmemiz için bilgilerinizi girin",
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Location = new Point(140, 70),
+                Size = new Size(600, 24),
+                Appearance =
+                {
+                    Font = new Font("Segoe UI", 10f),
+                    ForeColor = Color.FromArgb(100, 116, 139),
+                    TextOptions = { HAlignment = DevExpress.Utils.HorzAlignment.Center }
+                }
             });
 
-            var formKart = new PanelControl { Location = new Point(190, 125), Size = new Size(500, 340), BackColor = Color.White };
-            pnl.Controls.Add(formKart);
+            var formKart = new PanelControl { Location = new Point(180, 110), Size = new Size(520, 355), BackColor = Color.White };
+            var ustSerit = new Panel { Dock = DockStyle.Top, Height = 7, BackColor = Color.FromArgb(99, 102, 241) };
+            formKart.Controls.Add(ustSerit);
+            kutu.Controls.Add(formKart);
 
-            int y = 28;
-            FormSatiriEkle(formKart, "Adınız Soyadınız:", txtAdSoyad, ref y);
+            int y = 32;
+            FormSatiriEkle(formKart, "👤 Adınız Soyadınız:", txtAdSoyad, ref y);
             txtAdSoyad.Properties.NullValuePrompt = "Örn: Ayşe Yılmaz";
 
             cmbCinsiyet.Properties.Items.AddRange(new[] { "Kadın", "Erkek" });
             cmbCinsiyet.SelectedIndex = 0;
-            FormSatiriEkle(formKart, "Cinsiyet:", cmbCinsiyet, ref y);
+            FormSatiriEkle(formKart, "⚧️ Cinsiyet:", cmbCinsiyet, ref y);
 
             spnYas.Properties.MinValue = 12; spnYas.Properties.MaxValue = 100; spnYas.Value = 21;
-            FormSatiriEkle(formKart, "Yaş:", spnYas, ref y);
+            FormSatiriEkle(formKart, "🎂 Yaş:", spnYas, ref y);
 
             spnBoy.Properties.MinValue = 100; spnBoy.Properties.MaxValue = 230; spnBoy.Value = 168;
-            FormSatiriEkle(formKart, "Boy (cm):", spnBoy, ref y);
+            FormSatiriEkle(formKart, "📏 Boy (cm):", spnBoy, ref y);
 
             spnKilo.Properties.MinValue = 30; spnKilo.Properties.MaxValue = 250; spnKilo.Value = 60;
-            FormSatiriEkle(formKart, "Kilo (kg):", spnKilo, ref y);
+            FormSatiriEkle(formKart, "⚖️ Kilo (kg):", spnKilo, ref y);
 
-            var btnGeri = new SimpleButton { Text = "← Geri", Location = new Point(190, 480), Size = new Size(120, 40) };
+            var btnGeri = new SimpleButton
+            {
+                Text = "← Geri Dön",
+                Location = new Point(180, 485),
+                Size = new Size(130, 44),
+                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold) }
+            };
             btnGeri.Click += (s, e) => navFrame.SelectedPage = pageSecim;
-            pnl.Controls.Add(btnGeri);
+            kutu.Controls.Add(btnGeri);
 
             var btnIleri = new SimpleButton
             {
-                Text = "Hedef Seçimine Geç →",
-                Location = new Point(470, 480),
-                Size = new Size(220, 40),
-                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold), BackColor = Color.FromArgb(79, 70, 229), ForeColor = Color.White }
+                Text = "🎯 Hedef Seçimine Geç →",
+                Location = new Point(460, 485),
+                Size = new Size(240, 44),
+                Appearance = { Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), BackColor = Color.FromArgb(79, 70, 229), ForeColor = Color.White }
             };
             btnIleri.Appearance.Options.UseBackColor = true;
             btnIleri.Appearance.Options.UseForeColor = true;
@@ -318,9 +436,7 @@ namespace VitaCoreAI.Forms
                 HedefOnizlemeGuncelle();
                 navFrame.SelectedPage = pageHedef;
             };
-            pnl.Controls.Add(btnIleri);
-
-            pageBilgiler.Controls.Add(pnl);
+            kutu.Controls.Add(btnIleri);
         }
 
         private void FormSatiriEkle(Control parent, string etiket, BaseEdit kontrol, ref int y)
@@ -328,81 +444,98 @@ namespace VitaCoreAI.Forms
             parent.Controls.Add(new LabelControl
             {
                 Text = etiket,
-                Location = new Point(35, y + 5),
-                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold), ForeColor = Color.FromArgb(51, 65, 85) }
+                Location = new Point(35, y + 6),
+                Appearance = { Font = new Font("Segoe UI", 10.2f, FontStyle.Bold), ForeColor = Color.FromArgb(51, 65, 85) }
             });
-            kontrol.Location = new Point(210, y);
-            kontrol.Size = new Size(250, 30);
+            kontrol.Location = new Point(225, y);
+            kontrol.Size = new Size(255, 32);
             kontrol.Properties.Appearance.Font = new Font("Segoe UI", 10f);
             parent.Controls.Add(kontrol);
-            y += 54;
+            y += 56;
         }
 
-        // 4. SAYFA: HEDEF SEÇİMİ & KİŞİYE ÖZEL KALORİ/MAKRO/LİF/SU HESAPLAMA
+        // 4. SAYFA: RENKLİ HEDEF SEÇİMİ & KİŞİYE ÖZEL BESLENME PLANI
         private void Sayfa4_HedefVeHesaplamaHazirla()
         {
-            var pnl = new PanelControl { Dock = DockStyle.Fill, BackColor = Color.FromArgb(248, 250, 252), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
+            var kutu = OrtalanmisKapsayiciOlustur(pageHedef, Color.FromArgb(236, 253, 245), Color.FromArgb(238, 242, 255));
 
-            pnl.Controls.Add(new LabelControl
+            kutu.Controls.Add(new LabelControl
             {
-                Text = "Adım 2 / 2 : Sağlık Hedefinizi Seçin",
-                Location = new Point(235, 32),
-                Appearance = { Font = new Font("Segoe UI", 18f, FontStyle.Bold), ForeColor = Color.FromArgb(15, 23, 42) }
+                Text = "🎯 Adım 2 / 2 : Sağlık Hedefinizi Seçin",
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Location = new Point(140, 22),
+                Size = new Size(600, 38),
+                Appearance =
+                {
+                    Font = new Font("Segoe UI", 19f, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(15, 23, 42),
+                    TextOptions = { HAlignment = DevExpress.Utils.HorzAlignment.Center }
+                }
             });
 
-            pnlHedefVerme = HedefKartiOlustur("🔥 Kilo Vermek İstiyorum", "Yağ yakımı odaklı dengeli\nkalori açığı ve yüksek protein", "Kilo Verme", 75);
-            pnlHedefKoruma = HedefKartiOlustur("⚖️ Kilomu Korumak İstiyorum", "Mevcut formunuzu koruyan\ndengeli makro dağılımı", "Kilo Koruma", 325);
-            pnlHedefAlma = HedefKartiOlustur("💪 Kilo / Kas Almak İstiyorum", "Sağlıklı hacim kazanımı için\nkalori fazlası ve yüksek protein", "Kilo Alma", 575);
+            pnlHedefVerme = HedefKartiOlustur("🔥 Kilo Vermek İstiyorum", "Yağ yakımı odaklı dengeli\nkalori açığı ve yüksek protein", "Kilo Verme", 75, Color.FromArgb(244, 63, 94));
+            pnlHedefKoruma = HedefKartiOlustur("⚖️ Kilomu Korumak İstiyorum", "Mevcut formunuzu koruyan\ndengeli makro dağılımı", "Kilo Koruma", 325, Color.FromArgb(14, 165, 233));
+            pnlHedefAlma = HedefKartiOlustur("💪 Kilo / Kas Almak İstiyorum", "Sağlıklı hacim kazanımı için\nkalori fazlası ve yüksek protein", "Kilo Alma", 575, Color.FromArgb(16, 185, 129));
 
-            pnl.Controls.AddRange(new Control[] { pnlHedefVerme, pnlHedefKoruma, pnlHedefAlma });
+            kutu.Controls.AddRange(new Control[] { pnlHedefVerme, pnlHedefKoruma, pnlHedefAlma });
 
-            var sonucKart = new PanelControl { Location = new Point(75, 265), Size = new Size(730, 195), BackColor = Color.White };
+            var sonucKart = new PanelControl { Location = new Point(75, 258), Size = new Size(730, 200), BackColor = Color.White };
+            var sonucSerit = new Panel { Dock = DockStyle.Left, Width = 8, BackColor = Color.FromArgb(79, 70, 229) };
+            sonucKart.Controls.Add(sonucSerit);
+
             sonucKart.Controls.Add(new LabelControl
             {
                 Text = "📊 Sizin İçin Kişiselleştirilmiş Günlük Beslenme ve Su İhtiyaçlarınız:",
-                Location = new Point(20, 14),
-                Appearance = { Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Color.FromArgb(79, 70, 229) }
+                Location = new Point(24, 16),
+                Appearance = { Font = new Font("Segoe UI", 11.2f, FontStyle.Bold), ForeColor = Color.FromArgb(79, 70, 229) }
             });
 
-            lblHesapOzet.Location = new Point(22, 46);
+            lblHesapOzet.Location = new Point(26, 50);
             lblHesapOzet.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
             lblHesapOzet.Appearance.ForeColor = Color.FromArgb(15, 23, 42);
             sonucKart.Controls.Add(lblHesapOzet);
-            pnl.Controls.Add(sonucKart);
+            kutu.Controls.Add(sonucKart);
 
-            var btnGeri = new SimpleButton { Text = "← Bilgileri Düzenle", Location = new Point(75, 480), Size = new Size(160, 44) };
+            var btnGeri = new SimpleButton
+            {
+                Text = "← Bilgileri Düzenle",
+                Location = new Point(75, 480),
+                Size = new Size(165, 46),
+                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold) }
+            };
             btnGeri.Click += (s, e) => navFrame.SelectedPage = pageBilgiler;
-            pnl.Controls.Add(btnGeri);
+            kutu.Controls.Add(btnGeri);
 
             var btnTamamla = new SimpleButton
             {
-                Text = "Profilimi Kaydet ve Uygulamayı Başlat 🚀",
-                Location = new Point(465, 480),
-                Size = new Size(340, 44),
+                Text = "🚀 Profilimi Kaydet ve Uygulamayı Başlat",
+                Location = new Point(455, 480),
+                Size = new Size(350, 46),
                 Appearance = { Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), BackColor = Color.FromArgb(16, 185, 129), ForeColor = Color.White }
             };
             btnTamamla.Appearance.Options.UseBackColor = true;
             btnTamamla.Appearance.Options.UseForeColor = true;
             btnTamamla.Click += BtnTamamla_Click;
-            pnl.Controls.Add(btnTamamla);
-
-            pageHedef.Controls.Add(pnl);
+            kutu.Controls.Add(btnTamamla);
         }
 
-        private PanelControl HedefKartiOlustur(string baslik, string aciklama, string hedefKodu, int x)
+        private PanelControl HedefKartiOlustur(string baslik, string aciklama, string hedefKodu, int x, Color vurguRenk)
         {
-            var kart = new PanelControl { Location = new Point(x, 88), Size = new Size(230, 155), BackColor = Color.White, Cursor = Cursors.Hand };
+            var kart = new PanelControl { Location = new Point(x, 80), Size = new Size(230, 158), BackColor = Color.White, Cursor = Cursors.Hand };
+            var ustSerit = new Panel { Dock = DockStyle.Top, Height = 7, BackColor = vurguRenk };
+            kart.Controls.Add(ustSerit);
+
             var lblB = new LabelControl
             {
                 Text = baslik,
-                Location = new Point(15, 18),
-                Appearance = { Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), ForeColor = Color.FromArgb(30, 41, 59) }
+                Location = new Point(15, 22),
+                Appearance = { Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), ForeColor = vurguRenk }
             };
             var lblA = new LabelControl
             {
                 Text = aciklama,
-                Location = new Point(15, 54),
-                Appearance = { Font = new Font("Segoe UI", 9f), ForeColor = Color.Gray }
+                Location = new Point(15, 58),
+                Appearance = { Font = new Font("Segoe UI", 9.2f), ForeColor = Color.FromArgb(71, 85, 105) }
             };
 
             EventHandler secimOlayi = (s, e) =>
@@ -421,9 +554,9 @@ namespace VitaCoreAI.Forms
 
         private void HedefOnizlemeGuncelle()
         {
-            pnlHedefVerme.BackColor = _secilenHedef == "Kilo Verme" ? Color.FromArgb(224, 242, 254) : Color.White;
+            pnlHedefVerme.BackColor = _secilenHedef == "Kilo Verme" ? Color.FromArgb(255, 241, 242) : Color.White;
             pnlHedefKoruma.BackColor = _secilenHedef == "Kilo Koruma" ? Color.FromArgb(224, 242, 254) : Color.White;
-            pnlHedefAlma.BackColor = _secilenHedef == "Kilo Alma" ? Color.FromArgb(224, 242, 254) : Color.White;
+            pnlHedefAlma.BackColor = _secilenHedef == "Kilo Alma" ? Color.FromArgb(209, 250, 229) : Color.White;
 
             var gecici = new Kullanici
             {
@@ -436,9 +569,9 @@ namespace VitaCoreAI.Forms
             _analizServisi.TumHedefleriHesaplaVeAta(gecici);
 
             lblHesapOzet.Text =
-                $"• Günlük Kalori Hedefi :  {gecici.GunlukKaloriHedefi} kcal        • Vücut Kitle İndeksi (BMI) :  {gecici.BmiHesapla()}\n\n" +
-                $"• Protein :  {gecici.GunlukProteinHedefi} g        • Karbonhidrat :  {gecici.GunlukKarbonhidratHedefi} g        • Yağ :  {gecici.GunlukYagHedefi} g\n\n" +
-                $"• Günlük Lif İhtiyacı :  {gecici.GunlukLifHedefi} g        • Günlük Su İhtiyacı :  {gecici.GunlukSuHedefiMl} ml";
+                $"🔥 Günlük Kalori :  {gecici.GunlukKaloriHedefi} kcal        ⚖️ Vücut Kitle İndeksi (BMI) :  {gecici.BmiHesapla()}        💧 Günlük Su :  {gecici.GunlukSuHedefiMl} ml\n\n" +
+                $"🥩 Protein :  {gecici.GunlukProteinHedefi} g        🌾 Karbonhidrat :  {gecici.GunlukKarbonhidratHedefi} g        🥑 Yağ :  {gecici.GunlukYagHedefi} g\n\n" +
+                $"🌿 Günlük Lif İhtiyacı :  {gecici.GunlukLifHedefi} g";
         }
 
         private void BtnTamamla_Click(object? sender, EventArgs e)

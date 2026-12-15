@@ -18,6 +18,7 @@ namespace VitaCoreAI.Services
     public interface IYapayZekaServisi
     {
         Task<List<AyristirilmisOgunDto>> DogalDildenOgunAyristirAsync(string kullaniciMetni);
+        Task<List<AyristirilmisOgunDto>> GorseldenOgunAyristirAsync(byte[] gorselByteDizisi, string mimeType = "image/jpeg");
         Task<string> GunlukDiyetisyenAnaliziYapAsync(Kullanici kullanici, List<OgunKaydi> gunlukOgunler, double toplamSuMl);
         Task<string> MalzemelerleTarifOnerAsync(string malzemeler, double kalanKalori);
     }
