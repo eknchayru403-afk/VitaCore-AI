@@ -1,7 +1,6 @@
 ﻿using DevExpress.Utils;
 using DevExpress.Utils.Animation;
 using DevExpress.XtraBars.Navigation;
-using DevExpress.XtraBars.Ribbon;
 using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
@@ -20,7 +19,7 @@ using VitaCoreAI.Services;
 
 namespace VitaCoreAI
 {
-    public partial class Form1 : RibbonForm
+    public partial class Form1 : XtraForm
     {
         private readonly int _aktifKullaniciId;
         private readonly BeslenmeAnalizServisi _analizServisi = new();
@@ -56,12 +55,19 @@ namespace VitaCoreAI
         {
             _aktifKullaniciId = kullaniciId;
             InitializeComponent();
+
             Text = "🌿 VitaCore AI | Kişisel Sağlık, Beslenme & Yaşam Koçu";
-            Size = new Size(1400, 850);
-            MinimumSize = new Size(1220, 750);
+            Size = new Size(1420, 860);
+            MinimumSize = new Size(1240, 760);
             StartPosition = FormStartPosition.CenterScreen;
 
+            // Standart Windows Pencere Çerçevesi: Küçült, Tam Ekran Yap ve Kapat düğmeleri aktif
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
+            MinimizeBox = true;
+
             EfektleriYapilandir();
+            OrnekBesinleriZenginlestir();
             ModernArayuzuKur();
             BesinListesiniDoldur();
             VerileriYenile(efektli: false);
@@ -82,53 +88,128 @@ namespace VitaCoreAI
             return db.Kullanicilar.Find(_aktifKullaniciId) ?? db.Kullanicilar.First();
         }
 
+        private void OrnekBesinleriZenginlestir()
+        {
+            using var db = new AppDbContext();
+            var temelBesinler = new List<Besin>
+            {
+                new() { Ad = "Haşlanmış Yumurta", Kategori = "Kahvaltılık", Kalori100g = 155, Protein100g = 13.0, Karbonhidrat100g = 1.1, Yag100g = 11.0 },
+                new() { Ad = "Omlet (Sade)", Kategori = "Kahvaltılık", Kalori100g = 154, Protein100g = 10.6, Karbonhidrat100g = 0.7, Yag100g = 11.7 },
+                new() { Ad = "Beyaz Peynir (Tam Yağlı)", Kategori = "Kahvaltılık", Kalori100g = 289, Protein100g = 17.5, Karbonhidrat100g = 1.5, Yag100g = 23.0 },
+                new() { Ad = "Lor Peyniri", Kategori = "Kahvaltılık", Kalori100g = 98, Protein100g = 11.1, Karbonhidrat100g = 3.4, Yag100g = 4.3 },
+                new() { Ad = "Kaşar Peyniri", Kategori = "Kahvaltılık", Kalori100g = 353, Protein100g = 27.0, Karbonhidrat100g = 1.4, Yag100g = 26.6 },
+                new() { Ad = "Siyah Zeytin", Kategori = "Kahvaltılık", Kalori100g = 115, Protein100g = 0.8, Karbonhidrat100g = 6.3, Yag100g = 10.7 },
+                new() { Ad = "Yeşil Zeytin", Kategori = "Kahvaltılık", Kalori100g = 145, Protein100g = 1.0, Karbonhidrat100g = 3.8, Yag100g = 15.3 },
+                new() { Ad = "Tam Buğday Ekmeği", Kategori = "Tahıl", Kalori100g = 247, Protein100g = 13.0, Karbonhidrat100g = 41.0, Yag100g = 3.4 },
+                new() { Ad = "Yulaf Ezmesi", Kategori = "Tahıl", Kalori100g = 389, Protein100g = 16.9, Karbonhidrat100g = 66.3, Yag100g = 6.9 },
+                new() { Ad = "Izgara Tavuk Göğsü", Kategori = "Ana Yemek", Kalori100g = 165, Protein100g = 31.0, Karbonhidrat100g = 0.0, Yag100g = 3.6 },
+                new() { Ad = "Izgara Köfte", Kategori = "Ana Yemek", Kalori100g = 250, Protein100g = 19.5, Karbonhidrat100g = 4.2, Yag100g = 17.0 },
+                new() { Ad = "Fırın Somon", Kategori = "Ana Yemek", Kalori100g = 208, Protein100g = 20.4, Karbonhidrat100g = 0.0, Yag100g = 13.4 },
+                new() { Ad = "Ton Balığı (Süzülmüş)", Kategori = "Ana Yemek", Kalori100g = 116, Protein100g = 25.5, Karbonhidrat100g = 0.0, Yag100g = 0.8 },
+                new() { Ad = "Kuru Fasulye (Pişmiş)", Kategori = "Bakliyat", Kalori100g = 127, Protein100g = 8.7, Karbonhidrat100g = 22.8, Yag100g = 0.5 },
+                new() { Ad = "Nohut (Haşlanmış)", Kategori = "Bakliyat", Kalori100g = 164, Protein100g = 8.9, Karbonhidrat100g = 27.4, Yag100g = 2.6 },
+                new() { Ad = "Yeşil Mercimek (Pişmiş)", Kategori = "Bakliyat", Kalori100g = 116, Protein100g = 9.0, Karbonhidrat100g = 20.1, Yag100g = 0.4 },
+                new() { Ad = "Mercimek Çorbası", Kategori = "Çorba", Kalori100g = 75, Protein100g = 4.2, Karbonhidrat100g = 11.5, Yag100g = 1.4 },
+                new() { Ad = "Ezogelin Çorbası", Kategori = "Çorba", Kalori100g = 82, Protein100g = 3.8, Karbonhidrat100g = 12.8, Yag100g = 1.8 },
+                new() { Ad = "Tarhana Çorbası", Kategori = "Çorba", Kalori100g = 90, Protein100g = 3.5, Karbonhidrat100g = 14.0, Yag100g = 2.1 },
+                new() { Ad = "Bulgur Pilavı", Kategori = "Tahıl", Kalori100g = 83, Protein100g = 3.1, Karbonhidrat100g = 18.6, Yag100g = 0.2 },
+                new() { Ad = "Pirinç Pilavı (Tereyağlı)", Kategori = "Tahıl", Kalori100g = 145, Protein100g = 2.7, Karbonhidrat100g = 25.4, Yag100g = 3.5 },
+                new() { Ad = "Makarna (Haşlanmış)", Kategori = "Tahıl", Kalori100g = 131, Protein100g = 5.0, Karbonhidrat100g = 25.0, Yag100g = 1.1 },
+                new() { Ad = "Yoğurt (Yarım Yağlı)", Kategori = "Süt Ürünleri", Kalori100g = 61, Protein100g = 3.5, Karbonhidrat100g = 4.7, Yag100g = 3.3 },
+                new() { Ad = "Süzme Yoğurt", Kategori = "Süt Ürünleri", Kalori100g = 97, Protein100g = 9.0, Karbonhidrat100g = 3.6, Yag100g = 5.0 },
+                new() { Ad = "Ayran", Kategori = "İçecek", Kalori100g = 37, Protein100g = 1.8, Karbonhidrat100g = 2.6, Yag100g = 2.0 },
+                new() { Ad = "Süt (Yarım Yağlı)", Kategori = "Süt Ürünleri", Kalori100g = 46, Protein100g = 3.3, Karbonhidrat100g = 4.8, Yag100g = 1.5 },
+                new() { Ad = "Mevsim Salata (Zeytinyağlı)", Kategori = "Sebze", Kalori100g = 45, Protein100g = 1.1, Karbonhidrat100g = 4.5, Yag100g = 2.6 },
+                new() { Ad = "Zeytinyağlı Taze Fasulye", Kategori = "Sebze", Kalori100g = 68, Protein100g = 1.8, Karbonhidrat100g = 7.2, Yag100g = 3.6 },
+                new() { Ad = "Haşlanmış Brokoli", Kategori = "Sebze", Kalori100g = 35, Protein100g = 2.4, Karbonhidrat100g = 7.2, Yag100g = 0.4 },
+                new() { Ad = "Muz", Kategori = "Meyve", Kalori100g = 89, Protein100g = 1.1, Karbonhidrat100g = 22.8, Yag100g = 0.3 },
+                new() { Ad = "Elma", Kategori = "Meyve", Kalori100g = 52, Protein100g = 0.3, Karbonhidrat100g = 13.8, Yag100g = 0.2 },
+                new() { Ad = "Portakal", Kategori = "Meyve", Kalori100g = 47, Protein100g = 0.9, Karbonhidrat100g = 11.8, Yag100g = 0.1 },
+                new() { Ad = "Çilek", Kategori = "Meyve", Kalori100g = 32, Protein100g = 0.7, Karbonhidrat100g = 7.7, Yag100g = 0.3 },
+                new() { Ad = "Çiğ Badem", Kategori = "Kuruyemiş", Kalori100g = 579, Protein100g = 21.2, Karbonhidrat100g = 21.6, Yag100g = 49.9 },
+                new() { Ad = "Ceviz İçi", Kategori = "Kuruyemiş", Kalori100g = 654, Protein100g = 15.2, Karbonhidrat100g = 13.7, Yag100g = 65.2 },
+                new() { Ad = "Avokado", Kategori = "Meyve", Kalori100g = 160, Protein100g = 2.0, Karbonhidrat100g = 8.5, Yag100g = 14.7 }
+            };
+
+            var mevcutAdlar = db.Besinler.Select(b => b.Ad.ToLower()).ToHashSet();
+            bool eklendi = false;
+
+            foreach (var b in temelBesinler)
+            {
+                if (!mevcutAdlar.Contains(b.Ad.ToLower()))
+                {
+                    db.Besinler.Add(b);
+                    eklendi = true;
+                }
+            }
+
+            if (eklendi) db.SaveChanges();
+        }
+
         private void ModernArayuzuKur()
         {
             Controls.Clear();
-            BackColor = Color.FromArgb(241, 245, 252);
+            // Beyaz yerine yumuşak pastel lavanta-buz mavisi arka plan
+            BackColor = Color.FromArgb(232, 238, 252);
 
-            // 1. SOL RENKLİ & EMOJİLİ NAVİGASYON MENÜSÜ
-            var solMenu = new AccordionControl
+            // 1. SOL PANEL (ÇAKIŞMAYI ÖNLEYEN TEMİZ YERLEŞİM)
+            var solKapsayici = new PanelControl
             {
                 Dock = DockStyle.Left,
-                Width = 250,
-                ViewType = AccordionControlViewType.HamburgerMenu,
-                BackColor = Color.FromArgb(20, 27, 45),
-                ForeColor = Color.White,
-                AllowItemSelection = true
+                Width = 255,
+                BorderStyle = BorderStyles.NoBorder,
+                BackColor = Color.FromArgb(24, 31, 56)
             };
-            Controls.Add(solMenu);
+            Controls.Add(solKapsayici);
 
-            // Gradyan Marka Başlığı
+            // Üstte bağımsız gradyan marka kartı (AccordionControl ile asla çakışmaz)
             var markaPanel = new PanelControl
             {
                 Dock = DockStyle.Top,
-                Height = 82,
+                Height = 92,
                 BorderStyle = BorderStyles.NoBorder
             };
             markaPanel.Paint += (s, e) =>
             {
                 using var brush = new LinearGradientBrush(markaPanel.ClientRectangle,
-                    Color.FromArgb(15, 23, 42), Color.FromArgb(49, 46, 129), 35f);
+                    Color.FromArgb(30, 27, 75), Color.FromArgb(67, 56, 202), 35f);
                 e.Graphics.FillRectangle(brush, markaPanel.ClientRectangle);
             };
             markaPanel.Controls.Add(new LabelControl
             {
                 Text = "🌿 VITACORE AI",
-                Location = new Point(20, 16),
-                Appearance = { Font = new Font("Segoe UI", 14.5f, FontStyle.Bold), ForeColor = Color.FromArgb(52, 211, 153), BackColor = Color.Transparent }
+                Location = new Point(22, 18),
+                Appearance = { Font = new Font("Segoe UI", 15f, FontStyle.Bold), ForeColor = Color.FromArgb(52, 211, 153), BackColor = Color.Transparent }
             });
             markaPanel.Controls.Add(new LabelControl
             {
                 Text = "✨ Akıllı Beslenme Ekosistemi",
-                Location = new Point(22, 48),
-                Appearance = { Font = new Font("Segoe UI", 8.8f), ForeColor = Color.FromArgb(199, 210, 254), BackColor = Color.Transparent }
+                Location = new Point(24, 52),
+                Appearance = { Font = new Font("Segoe UI", 9f, FontStyle.Bold), ForeColor = Color.FromArgb(224, 231, 255), BackColor = Color.Transparent }
             });
-            solMenu.Controls.Add(markaPanel);
+            solKapsayici.Controls.Add(markaPanel);
 
-            var grupMenu = new AccordionControlElement { Text = "🚀 YÖNETİM PANELİ", Style = ElementStyle.Group, Expanded = true };
-            grupMenu.Appearance.Normal.ForeColor = Color.FromArgb(148, 163, 184);
-            grupMenu.Appearance.Normal.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            // Altında standart AccordionControl (HamburgerMenu yerine temiz liste görünümü)
+            var solMenu = new AccordionControl
+            {
+                Dock = DockStyle.Fill,
+                ViewType = AccordionControlViewType.Standard,
+                BackColor = Color.FromArgb(24, 31, 56),
+                ForeColor = Color.White,
+                AllowItemSelection = true,
+                ShowGroupExpandButtons = false
+            };
+            solKapsayici.Controls.Add(solMenu);
+            solMenu.BringToFront();
+
+            var grupMenu = new AccordionControlElement
+            {
+                Text = "  🚀 YÖNETİM PANELİ",
+                Style = ElementStyle.Group,
+                Expanded = true
+            };
+            grupMenu.Appearance.Normal.ForeColor = Color.FromArgb(165, 180, 252);
+            grupMenu.Appearance.Normal.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
 
             var itemDashboard = MenuElemaniOlustur("📊  Günlük Özet & Öğünler", (s, e) => VerileriYenile(efektli: true));
             var itemKamera = MenuElemaniOlustur("📸  Kamera ile Yemek Tanı", (s, e) => KameraAnalizAc());
@@ -162,19 +243,19 @@ namespace VitaCoreAI
             grupMenu.Elements.AddRange(new[] { itemDashboard, itemKamera, itemAiAsistan, itemBesinler, itemProfil, itemExcel });
             solMenu.Elements.Add(grupMenu);
 
-            // 2. ANA İÇERİK ALANI
+            // 2. ANA İÇERİK ALANI (AÇIK LAVANTA / BUZ MAVİSİ TONU)
             anaAlan.Dock = DockStyle.Fill;
             anaAlan.BorderStyle = BorderStyles.NoBorder;
-            anaAlan.BackColor = Color.FromArgb(241, 245, 252);
-            anaAlan.Padding = new Padding(20);
+            anaAlan.BackColor = Color.FromArgb(232, 238, 252);
+            anaAlan.Padding = new Padding(18);
             Controls.Add(anaAlan);
             anaAlan.BringToFront();
 
-            // Renkli Gradyan Üst Karşılama Şeridi
+            // Gradyan Üst Karşılama Şeridi
             var ustBanner = new PanelControl
             {
                 Dock = DockStyle.Top,
-                Height = 64,
+                Height = 62,
                 BorderStyle = BorderStyles.NoBorder
             };
             ustBanner.Paint += (s, e) =>
@@ -188,26 +269,26 @@ namespace VitaCoreAI
             ustBanner.Controls.Add(new LabelControl
             {
                 Text = "🌞 Günlük Beslenme, Makro ve Aktivite Takibi",
-                Location = new Point(18, 17),
+                Location = new Point(18, 16),
                 Appearance = { Font = new Font("Segoe UI", 14.5f, FontStyle.Bold), ForeColor = Color.White, BackColor = Color.Transparent }
             });
 
-            var tarihKutu = new PanelControl { Dock = DockStyle.Right, Width = 265, BorderStyle = BorderStyles.NoBorder, BackColor = Color.Transparent };
+            var tarihKutu = new PanelControl { Dock = DockStyle.Right, Width = 270, BorderStyle = BorderStyles.NoBorder, BackColor = Color.Transparent };
             tarihKutu.Controls.Add(new LabelControl
             {
                 Text = "📅 Tarih:",
-                Location = new Point(8, 20),
+                Location = new Point(10, 19),
                 Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold), ForeColor = Color.White, BackColor = Color.Transparent }
             });
             dtSeciliTarih.DateTime = DateTime.Today;
-            dtSeciliTarih.Location = new Point(78, 15);
+            dtSeciliTarih.Location = new Point(82, 14);
             dtSeciliTarih.Size = new Size(172, 32);
             dtSeciliTarih.Properties.Appearance.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
             dtSeciliTarih.EditValueChanged += (s, e) => VerileriYenile(efektli: true);
             tarihKutu.Controls.Add(dtSeciliTarih);
             ustBanner.Controls.Add(tarihKutu);
 
-            // 3. RENKLİ PASTEL & GRADIENT VURGULU KPI KARTLARI
+            // 3. CANLI PASTEL KPI KARTLARI
             var kpiTablo = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
@@ -222,20 +303,21 @@ namespace VitaCoreAI
             kpiTablo.BringToFront();
 
             kpiTablo.Controls.Add(ModernKpiKarti("🔥 ALINAN KALORİ", lblKaloriDeger, lblKaloriAlt,
-                Color.FromArgb(16, 185, 129), Color.FromArgb(236, 253, 245)), 0, 0);
+                Color.FromArgb(5, 150, 105), Color.FromArgb(209, 250, 229)), 0, 0);
             kpiTablo.Controls.Add(ModernKpiKarti("💧 SU TÜKETİMİ", lblSuDeger, lblSuAlt,
-                Color.FromArgb(14, 165, 233), Color.FromArgb(240, 249, 255)), 1, 0);
+                Color.FromArgb(2, 132, 199), Color.FromArgb(224, 242, 254)), 1, 0);
             kpiTablo.Controls.Add(ModernKpiKarti("🥑 MAKRO & LİF HEDEFİ", lblAktiviteDeger, lblAktiviteAlt,
-                Color.FromArgb(245, 158, 11), Color.FromArgb(255, 251, 235)), 2, 0);
+                Color.FromArgb(217, 119, 6), Color.FromArgb(254, 243, 199)), 2, 0);
             kpiTablo.Controls.Add(ModernKpiKarti("⚖️ VÜCUT KİTLE İNDEKSİ", lblBmiDeger, lblBmiAlt,
-                Color.FromArgb(139, 92, 246), Color.FromArgb(245, 243, 255)), 3, 0);
+                Color.FromArgb(124, 58, 237), Color.FromArgb(237, 233, 254)), 3, 0);
 
-            // 4. AI AKILLI ÖĞÜN GİRİŞİ + KAMERA + RENKLİ BUTONLAR
+            // 4. AÇIK LİLA / PASTEL İNDİGO HIZLI ÖĞÜN GİRİŞ KARTI (BEYAZ YERİNE RENKLİ TON)
             var islemKarti = new PanelControl
             {
                 Dock = DockStyle.Top,
                 Height = 152,
-                BackColor = Color.White,
+                BackColor = Color.FromArgb(243, 240, 255),
+                BorderStyle = BorderStyles.Simple,
                 Padding = new Padding(15)
             };
             anaAlan.Controls.Add(islemKarti);
@@ -245,12 +327,13 @@ namespace VitaCoreAI
             {
                 Text = "✨ Yapay Zeka ile Hızlı Öğün Ekle (Ne yediğinizi yazın veya kamerayla tabağı okutun):",
                 Location = new Point(16, 12),
-                Appearance = { Font = new Font("Segoe UI", 9.8f, FontStyle.Bold), ForeColor = Color.FromArgb(79, 70, 229) }
+                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold), ForeColor = Color.FromArgb(67, 56, 202) }
             });
 
             txtAiOgun.Location = new Point(16, 38);
             txtAiOgun.Size = new Size(680, 32);
             txtAiOgun.Properties.Appearance.Font = new Font("Segoe UI", 10f);
+            txtAiOgun.Properties.Appearance.BackColor = Color.FromArgb(250, 248, 255);
             txtAiOgun.Properties.NullValuePrompt = "Örn: Öğle yemeğinde 150g ızgara tavuk göğsü, 4 kaşık bulgur pilavı ve 1 kase yoğurt yedim...";
             islemKarti.Controls.Add(txtAiOgun);
 
@@ -270,7 +353,7 @@ namespace VitaCoreAI
                 Text = "📸 Kamera / Foto Tanı",
                 Location = new Point(920, 37),
                 Size = new Size(185, 34),
-                Appearance = { Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), BackColor = Color.FromArgb(236, 72, 153), ForeColor = Color.White }
+                Appearance = { Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), BackColor = Color.FromArgb(219, 39, 119), ForeColor = Color.White }
             };
             btnKameraAc.Appearance.Options.UseBackColor = true;
             btnKameraAc.Appearance.Options.UseForeColor = true;
@@ -278,28 +361,34 @@ namespace VitaCoreAI
             islemKarti.Controls.Add(btnKameraAc);
 
             lkpBesin.Location = new Point(16, 92);
-            lkpBesin.Size = new Size(210, 30);
+            lkpBesin.Size = new Size(225, 30);
             lkpBesin.Properties.DisplayMember = "Ad";
             lkpBesin.Properties.ValueMember = "Id";
             lkpBesin.Properties.NullText = "🥗 Katalogdan besin seç...";
+            lkpBesin.Properties.PopupFormMinSize = new Size(420, 260);
+            lkpBesin.Properties.BestFitMode = BestFitMode.BestFitResizePopup;
+            lkpBesin.Properties.Columns.Clear();
+            lkpBesin.Properties.Columns.Add(new LookUpColumnInfo("Ad", "Besin Adı", 180));
+            lkpBesin.Properties.Columns.Add(new LookUpColumnInfo("Kategori", "Kategori", 110));
+            lkpBesin.Properties.Columns.Add(new LookUpColumnInfo("Kalori100g", "100g kcal", 80));
             islemKarti.Controls.Add(lkpBesin);
 
             cmbOgunTipi.Properties.Items.AddRange(new[] { "Sabah", "Öğle", "Akşam", "Ara Öğün" });
             cmbOgunTipi.SelectedIndex = 0;
-            cmbOgunTipi.Location = new Point(234, 92);
-            cmbOgunTipi.Size = new Size(100, 30);
+            cmbOgunTipi.Location = new Point(249, 92);
+            cmbOgunTipi.Size = new Size(98, 30);
             islemKarti.Controls.Add(cmbOgunTipi);
 
             spnGramaj.Properties.MinValue = 5; spnGramaj.Properties.MaxValue = 2000; spnGramaj.Value = 100;
-            spnGramaj.Location = new Point(342, 92);
-            spnGramaj.Size = new Size(75, 30);
+            spnGramaj.Location = new Point(354, 92);
+            spnGramaj.Size = new Size(72, 30);
             islemKarti.Controls.Add(spnGramaj);
 
             var btnManuelEkle = new SimpleButton
             {
                 Text = "➕ Öğün Ekle",
-                Location = new Point(425, 91),
-                Size = new Size(110, 32),
+                Location = new Point(433, 91),
+                Size = new Size(108, 32),
                 Appearance = { Font = new Font("Segoe UI", 9f, FontStyle.Bold), BackColor = Color.FromArgb(16, 185, 129), ForeColor = Color.White }
             };
             btnManuelEkle.Appearance.Options.UseBackColor = true;
@@ -310,8 +399,8 @@ namespace VitaCoreAI
             var btnSu = new SimpleButton
             {
                 Text = "💧 +250 ml Su",
-                Location = new Point(545, 91),
-                Size = new Size(115, 32),
+                Location = new Point(548, 91),
+                Size = new Size(112, 32),
                 Appearance = { Font = new Font("Segoe UI", 9f, FontStyle.Bold), BackColor = Color.FromArgb(14, 165, 233), ForeColor = Color.White }
             };
             btnSu.Appearance.Options.UseBackColor = true;
@@ -320,20 +409,20 @@ namespace VitaCoreAI
             islemKarti.Controls.Add(btnSu);
 
             txtEgzersiz.Text = "Tempolu Yürüyüş";
-            txtEgzersiz.Location = new Point(670, 92);
+            txtEgzersiz.Location = new Point(668, 92);
             txtEgzersiz.Size = new Size(125, 30);
             islemKarti.Controls.Add(txtEgzersiz);
 
             spnEgzersizDk.Properties.MinValue = 5; spnEgzersizDk.Properties.MaxValue = 300; spnEgzersizDk.Value = 30;
-            spnEgzersizDk.Location = new Point(802, 92);
-            spnEgzersizDk.Size = new Size(65, 30);
+            spnEgzersizDk.Location = new Point(800, 92);
+            spnEgzersizDk.Size = new Size(64, 30);
             islemKarti.Controls.Add(spnEgzersizDk);
 
             var btnEgzersiz = new SimpleButton
             {
                 Text = "🏃‍♀️ Egzersiz",
-                Location = new Point(875, 91),
-                Size = new Size(100, 32),
+                Location = new Point(871, 91),
+                Size = new Size(102, 32),
                 Appearance = { Font = new Font("Segoe UI", 9f, FontStyle.Bold), BackColor = Color.FromArgb(245, 158, 11), ForeColor = Color.White }
             };
             btnEgzersiz.Appearance.Options.UseBackColor = true;
@@ -344,8 +433,8 @@ namespace VitaCoreAI
             var btnSil = new SimpleButton
             {
                 Text = "🗑️ Sil",
-                Location = new Point(983, 91),
-                Size = new Size(122, 32),
+                Location = new Point(980, 91),
+                Size = new Size(125, 32),
                 Appearance = { Font = new Font("Segoe UI", 9f, FontStyle.Bold), BackColor = Color.FromArgb(244, 63, 94), ForeColor = Color.White }
             };
             btnSil.Appearance.Options.UseBackColor = true;
@@ -353,7 +442,7 @@ namespace VitaCoreAI
             btnSil.Click += BtnOgunSil_Click;
             islemKarti.Controls.Add(btnSil);
 
-            // 5. ALT BÖLÜM: RENKLİ GRIDCONTROL + CANLI DOUGHNUT CHART
+            // 5. ALT BÖLÜM: PASTEL TONLU GRIDCONTROL + DOUGHNUT CHART
             var altTablo = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -372,16 +461,19 @@ namespace VitaCoreAI
             gridViewOgunler.OptionsBehavior.Editable = false;
             gridViewOgunler.OptionsView.ShowGroupPanel = false;
             gridViewOgunler.OptionsView.EnableAppearanceEvenRow = true;
-            gridViewOgunler.RowHeight = 34;
+            gridViewOgunler.OptionsView.EnableAppearanceOddRow = true;
+            gridViewOgunler.RowHeight = 35;
             gridViewOgunler.Appearance.HeaderPanel.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             gridViewOgunler.Appearance.HeaderPanel.ForeColor = Color.FromArgb(49, 46, 129);
-            gridViewOgunler.Appearance.EvenRow.BackColor = Color.FromArgb(248, 250, 255);
+            gridViewOgunler.Appearance.OddRow.BackColor = Color.FromArgb(246, 248, 255);
+            gridViewOgunler.Appearance.EvenRow.BackColor = Color.FromArgb(236, 242, 255);
+            gridViewOgunler.Appearance.Empty.BackColor = Color.FromArgb(244, 246, 255);
             gridViewOgunler.Appearance.Row.Font = new Font("Segoe UI", 9.5f);
             altTablo.Controls.Add(gridOgunler, 0, 0);
 
             chartMakro.Dock = DockStyle.Fill;
-            chartMakro.BackColor = Color.White;
-            chartMakro.PaletteName = "Pastel Kit";
+            chartMakro.BackColor = Color.FromArgb(244, 246, 255);
+            chartMakro.Legend.BackColor = Color.FromArgb(244, 246, 255);
             chartMakro.Legend.Visibility = DefaultBoolean.True;
             chartMakro.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.Center;
             chartMakro.Legend.AlignmentVertical = LegendAlignmentVertical.BottomOutside;
@@ -389,7 +481,7 @@ namespace VitaCoreAI
             {
                 Text = "🍩 Günlük Makro Besin Dağılımı",
                 Font = new Font("Segoe UI", 11.5f, FontStyle.Bold),
-                TextColor = Color.FromArgb(30, 41, 59)
+                TextColor = Color.FromArgb(49, 46, 129)
             });
             altTablo.Controls.Add(chartMakro, 1, 0);
         }
@@ -403,7 +495,7 @@ namespace VitaCoreAI
             };
             el.Appearance.Normal.Font = new Font("Segoe UI", 10f);
             el.Appearance.Normal.ForeColor = Color.WhiteSmoke;
-            el.Appearance.Hovered.BackColor = Color.FromArgb(55, 65, 110);
+            el.Appearance.Hovered.BackColor = Color.FromArgb(55, 65, 115);
             el.Appearance.Hovered.ForeColor = Color.FromArgb(125, 211, 252);
             el.Click += tiklama;
             return el;
@@ -438,11 +530,10 @@ namespace VitaCoreAI
 
             altYazi.Location = new Point(16, 65);
             altYazi.Appearance.Font = new Font("Segoe UI", 8.3f, FontStyle.Bold);
-            altYazi.Appearance.ForeColor = Color.FromArgb(71, 85, 105);
+            altYazi.Appearance.ForeColor = Color.FromArgb(51, 65, 85);
             kart.Controls.Add(altYazi);
 
-            // Hover (Üzerine gelince renk canlanma) efekti
-            EventHandler giris = (s, e) => kart.BackColor = Color.White;
+            EventHandler giris = (s, e) => kart.BackColor = Color.FromArgb(248, 250, 255);
             EventHandler cikis = (s, e) => kart.BackColor = pastelArkaPlan;
             kart.MouseEnter += giris; kart.MouseLeave += cikis;
             lblBaslik.MouseEnter += giris; lblBaslik.MouseLeave += cikis;

@@ -5,6 +5,10 @@ VisualStudioVersion = 18.10.12224.181
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitaCoreAI", "VitaCoreAI.csproj", "{1C3B6ED9-88B8-437E-9AB6-2AEB15FCDB1C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitaCoreAI.Shared", "..\VitaCoreAI.Shared\VitaCoreAI.Shared.csproj", "{452103C7-5C82-416E-A95A-D641F85AADEA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VitaCoreAI.API", "..\VitaCoreAI.API\VitaCoreAI.API.csproj", "{3795A7B3-5197-43E0-860B-A51A5C7B9CED}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,8 +19,19 @@ Global
 		{1C3B6ED9-88B8-437E-9AB6-2AEB15FCDB1C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1C3B6ED9-88B8-437E-9AB6-2AEB15FCDB1C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1C3B6ED9-88B8-437E-9AB6-2AEB15FCDB1C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{452103C7-5C82-416E-A95A-D641F85AADEA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{452103C7-5C82-416E-A95A-D641F85AADEA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{452103C7-5C82-416E-A95A-D641F85AADEA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{452103C7-5C82-416E-A95A-D641F85AADEA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3795A7B3-5197-43E0-860B-A51A5C7B9CED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3795A7B3-5197-43E0-860B-A51A5C7B9CED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3795A7B3-5197-43E0-860B-A51A5C7B9CED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3795A7B3-5197-43E0-860B-A51A5C7B9CED}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {2E2A7185-74C5-4DF1-9D87-A297B068775D}
 	EndGlobalSection
 EndGlobal
