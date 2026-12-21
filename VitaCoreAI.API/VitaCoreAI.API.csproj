@@ -12,6 +12,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../VitaCoreAI.Shared/VitaCoreAI.Shared.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
   </ItemGroup>
 </Project>

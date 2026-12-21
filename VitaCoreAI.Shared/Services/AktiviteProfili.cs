@@ -9,8 +9,8 @@ namespace VitaCoreAI.Shared.Services
         // Educational approximation, not a clinical PAL questionnaire.
         public static double Katsayi(int? hareket, int? spor)
         {
-            if (!Gecerli(hareket, spor)) throw new ArgumentException("Günlük hareket ve egzersiz sıklığı seçilmelidir.");
-            return Math.Min(2.2, 1.4 + hareket.Value * 0.2 + spor.Value * 0.1);
+            if (hareket is not int h || spor is not int s || !Gecerli(h, s)) throw new ArgumentException("Günlük hareket ve egzersiz sıklığı seçilmelidir.");
+            return Math.Min(2.2, 1.4 + h * 0.2 + s * 0.1);
         }
         public static double Enerji(int yas, double boy, double kilo, string cinsiyet, int? hareket, int? spor)
         {
