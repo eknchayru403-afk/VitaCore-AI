@@ -1,4 +1,4 @@
-﻿using DevExpress.Utils;
+using DevExpress.Utils;
 using DevExpress.Utils.Animation;
 using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraCharts;
@@ -150,7 +150,7 @@ namespace VitaCoreAI
         {
             Controls.Clear();
             // Beyaz yerine yumuşak pastel lavanta-buz mavisi arka plan
-            BackColor = Color.FromArgb(232, 238, 252);
+            BackColor = Color.FromArgb(239, 246, 244);
 
             // 1. SOL PANEL (ÇAKIŞMAYI ÖNLEYEN TEMİZ YERLEŞİM)
             var solKapsayici = new PanelControl
@@ -158,7 +158,7 @@ namespace VitaCoreAI
                 Dock = DockStyle.Left,
                 Width = 255,
                 BorderStyle = BorderStyles.NoBorder,
-                BackColor = Color.FromArgb(24, 31, 56)
+                BackColor = Color.FromArgb(16, 49, 48)
             };
             Controls.Add(solKapsayici);
 
@@ -172,7 +172,7 @@ namespace VitaCoreAI
             markaPanel.Paint += (s, e) =>
             {
                 using var brush = new LinearGradientBrush(markaPanel.ClientRectangle,
-                    Color.FromArgb(30, 27, 75), Color.FromArgb(67, 56, 202), 35f);
+                    Color.FromArgb(13, 65, 60), Color.FromArgb(15, 118, 110), 35f);
                 e.Graphics.FillRectangle(brush, markaPanel.ClientRectangle);
             };
             markaPanel.Controls.Add(new LabelControl
@@ -194,7 +194,7 @@ namespace VitaCoreAI
             {
                 Dock = DockStyle.Fill,
                 ViewType = AccordionControlViewType.Standard,
-                BackColor = Color.FromArgb(24, 31, 56),
+                BackColor = Color.FromArgb(16, 49, 48),
                 ForeColor = Color.White,
                 AllowItemSelection = true,
                 ShowGroupExpandButtons = false
@@ -208,7 +208,7 @@ namespace VitaCoreAI
                 Style = ElementStyle.Group,
                 Expanded = true
             };
-            grupMenu.Appearance.Normal.ForeColor = Color.FromArgb(165, 180, 252);
+            grupMenu.Appearance.Normal.ForeColor = Color.FromArgb(167, 243, 208);
             grupMenu.Appearance.Normal.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
 
             var itemDashboard = MenuElemaniOlustur("📊  Günlük Özet & Öğünler", (s, e) => VerileriYenile(efektli: true));
@@ -246,7 +246,7 @@ namespace VitaCoreAI
             // 2. ANA İÇERİK ALANI (AÇIK LAVANTA / BUZ MAVİSİ TONU)
             anaAlan.Dock = DockStyle.Fill;
             anaAlan.BorderStyle = BorderStyles.NoBorder;
-            anaAlan.BackColor = Color.FromArgb(232, 238, 252);
+            anaAlan.BackColor = Color.FromArgb(239, 246, 244);
             anaAlan.Padding = new Padding(18);
             Controls.Add(anaAlan);
             anaAlan.BringToFront();
@@ -261,7 +261,7 @@ namespace VitaCoreAI
             ustBanner.Paint += (s, e) =>
             {
                 using var brush = new LinearGradientBrush(ustBanner.ClientRectangle,
-                    Color.FromArgb(79, 70, 229), Color.FromArgb(14, 165, 233), 0f);
+                    Color.FromArgb(5, 150, 105), Color.FromArgb(13, 148, 136), 0f);
                 e.Graphics.FillRectangle(brush, ustBanner.ClientRectangle);
             };
             anaAlan.Controls.Add(ustBanner);
@@ -316,7 +316,7 @@ namespace VitaCoreAI
             {
                 Dock = DockStyle.Top,
                 Height = 152,
-                BackColor = Color.FromArgb(243, 240, 255),
+                BackColor = Color.FromArgb(232, 247, 240),
                 BorderStyle = BorderStyles.Simple,
                 Padding = new Padding(15)
             };
@@ -327,13 +327,13 @@ namespace VitaCoreAI
             {
                 Text = "✨ Yapay Zeka ile Hızlı Öğün Ekle (Ne yediğinizi yazın veya kamerayla tabağı okutun):",
                 Location = new Point(16, 12),
-                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold), ForeColor = Color.FromArgb(67, 56, 202) }
+                Appearance = { Font = new Font("Segoe UI", 10f, FontStyle.Bold), ForeColor = Color.FromArgb(15, 118, 110) }
             });
 
             txtAiOgun.Location = new Point(16, 38);
             txtAiOgun.Size = new Size(680, 32);
             txtAiOgun.Properties.Appearance.Font = new Font("Segoe UI", 10f);
-            txtAiOgun.Properties.Appearance.BackColor = Color.FromArgb(250, 248, 255);
+            txtAiOgun.Properties.Appearance.BackColor = Color.FromArgb(248, 252, 250);
             txtAiOgun.Properties.NullValuePrompt = "Örn: Öğle yemeğinde 150g ızgara tavuk göğsü, 4 kaşık bulgur pilavı ve 1 kase yoğurt yedim...";
             islemKarti.Controls.Add(txtAiOgun);
 
@@ -341,7 +341,7 @@ namespace VitaCoreAI
             btnAiOgunEkle.Location = new Point(706, 37);
             btnAiOgunEkle.Size = new Size(205, 34);
             btnAiOgunEkle.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            btnAiOgunEkle.Appearance.BackColor = Color.FromArgb(79, 70, 229);
+            btnAiOgunEkle.Appearance.BackColor = Color.FromArgb(5, 150, 105);
             btnAiOgunEkle.Appearance.ForeColor = Color.White;
             btnAiOgunEkle.Appearance.Options.UseBackColor = true;
             btnAiOgunEkle.Appearance.Options.UseForeColor = true;
@@ -401,7 +401,7 @@ namespace VitaCoreAI
                 Text = "💧 +250 ml Su",
                 Location = new Point(548, 91),
                 Size = new Size(112, 32),
-                Appearance = { Font = new Font("Segoe UI", 9f, FontStyle.Bold), BackColor = Color.FromArgb(14, 165, 233), ForeColor = Color.White }
+                Appearance = { Font = new Font("Segoe UI", 9f, FontStyle.Bold), BackColor = Color.FromArgb(13, 148, 136), ForeColor = Color.White }
             };
             btnSu.Appearance.Options.UseBackColor = true;
             btnSu.Appearance.Options.UseForeColor = true;
@@ -464,7 +464,7 @@ namespace VitaCoreAI
             gridViewOgunler.OptionsView.EnableAppearanceOddRow = true;
             gridViewOgunler.RowHeight = 35;
             gridViewOgunler.Appearance.HeaderPanel.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            gridViewOgunler.Appearance.HeaderPanel.ForeColor = Color.FromArgb(49, 46, 129);
+            gridViewOgunler.Appearance.HeaderPanel.ForeColor = Color.FromArgb(19, 78, 74);
             gridViewOgunler.Appearance.OddRow.BackColor = Color.FromArgb(246, 248, 255);
             gridViewOgunler.Appearance.EvenRow.BackColor = Color.FromArgb(236, 242, 255);
             gridViewOgunler.Appearance.Empty.BackColor = Color.FromArgb(244, 246, 255);
@@ -481,7 +481,7 @@ namespace VitaCoreAI
             {
                 Text = "🍩 Günlük Makro Besin Dağılımı",
                 Font = new Font("Segoe UI", 11.5f, FontStyle.Bold),
-                TextColor = Color.FromArgb(49, 46, 129)
+                TextColor = Color.FromArgb(19, 78, 74)
             });
             altTablo.Controls.Add(chartMakro, 1, 0);
         }
@@ -495,7 +495,7 @@ namespace VitaCoreAI
             };
             el.Appearance.Normal.Font = new Font("Segoe UI", 10f);
             el.Appearance.Normal.ForeColor = Color.WhiteSmoke;
-            el.Appearance.Hovered.BackColor = Color.FromArgb(55, 65, 115);
+            el.Appearance.Hovered.BackColor = Color.FromArgb(25, 82, 75);
             el.Appearance.Hovered.ForeColor = Color.FromArgb(125, 211, 252);
             el.Click += tiklama;
             return el;

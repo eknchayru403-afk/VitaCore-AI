@@ -12,8 +12,7 @@ builder.Services.AddDbContext<ApiDbContext>(opt => opt.UseSqlite("Data Source=vi
 builder.Services.AddHttpClient<GeminiApiServisi>();
 builder.Services.AddSingleton<BeslenmeHesaplayici>();
 
-builder.Services.AddCors(opt => opt.AddDefaultPolicy(p =>
-    p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
+
 
 var app = builder.Build();
 
@@ -21,6 +20,47 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApiDbContext>();
     db.Database.EnsureCreated();
+    var katalog = new List<Besin> {
+        new Besin { Ad = "Haşlanmış Yumurta", Kategori = "Kahvaltılık", Kalori100g = 155, Protein100g = 13.0, Karbonhidrat100g = 1.1, Yag100g = 11.0 },
+        new Besin { Ad = "Omlet (Sade)", Kategori = "Kahvaltılık", Kalori100g = 154, Protein100g = 10.6, Karbonhidrat100g = 0.7, Yag100g = 11.7 },
+        new Besin { Ad = "Beyaz Peynir (Tam Yağlı)", Kategori = "Kahvaltılık", Kalori100g = 289, Protein100g = 17.5, Karbonhidrat100g = 1.5, Yag100g = 23.0 },
+        new Besin { Ad = "Lor Peyniri", Kategori = "Kahvaltılık", Kalori100g = 98, Protein100g = 11.1, Karbonhidrat100g = 3.4, Yag100g = 4.3 },
+        new Besin { Ad = "Kaşar Peyniri", Kategori = "Kahvaltılık", Kalori100g = 353, Protein100g = 27.0, Karbonhidrat100g = 1.4, Yag100g = 26.6 },
+        new Besin { Ad = "Siyah Zeytin", Kategori = "Kahvaltılık", Kalori100g = 115, Protein100g = 0.8, Karbonhidrat100g = 6.3, Yag100g = 10.7 },
+        new Besin { Ad = "Yeşil Zeytin", Kategori = "Kahvaltılık", Kalori100g = 145, Protein100g = 1.0, Karbonhidrat100g = 3.8, Yag100g = 15.3 },
+        new Besin { Ad = "Tam Buğday Ekmeği", Kategori = "Tahıl", Kalori100g = 247, Protein100g = 13.0, Karbonhidrat100g = 41.0, Yag100g = 3.4 },
+        new Besin { Ad = "Yulaf Ezmesi", Kategori = "Tahıl", Kalori100g = 389, Protein100g = 16.9, Karbonhidrat100g = 66.3, Yag100g = 6.9 },
+        new Besin { Ad = "Izgara Tavuk Göğsü", Kategori = "Ana Yemek", Kalori100g = 165, Protein100g = 31.0, Karbonhidrat100g = 0.0, Yag100g = 3.6 },
+        new Besin { Ad = "Izgara Köfte", Kategori = "Ana Yemek", Kalori100g = 250, Protein100g = 19.5, Karbonhidrat100g = 4.2, Yag100g = 17.0 },
+        new Besin { Ad = "Fırın Somon", Kategori = "Ana Yemek", Kalori100g = 208, Protein100g = 20.4, Karbonhidrat100g = 0.0, Yag100g = 13.4 },
+        new Besin { Ad = "Ton Balığı (Süzülmüş)", Kategori = "Ana Yemek", Kalori100g = 116, Protein100g = 25.5, Karbonhidrat100g = 0.0, Yag100g = 0.8 },
+        new Besin { Ad = "Kuru Fasulye (Pişmiş)", Kategori = "Bakliyat", Kalori100g = 127, Protein100g = 8.7, Karbonhidrat100g = 22.8, Yag100g = 0.5 },
+        new Besin { Ad = "Nohut (Haşlanmış)", Kategori = "Bakliyat", Kalori100g = 164, Protein100g = 8.9, Karbonhidrat100g = 27.4, Yag100g = 2.6 },
+        new Besin { Ad = "Yeşil Mercimek (Pişmiş)", Kategori = "Bakliyat", Kalori100g = 116, Protein100g = 9.0, Karbonhidrat100g = 20.1, Yag100g = 0.4 },
+        new Besin { Ad = "Mercimek Çorbası", Kategori = "Çorba", Kalori100g = 75, Protein100g = 4.2, Karbonhidrat100g = 11.5, Yag100g = 1.4 },
+        new Besin { Ad = "Ezogelin Çorbası", Kategori = "Çorba", Kalori100g = 82, Protein100g = 3.8, Karbonhidrat100g = 12.8, Yag100g = 1.8 },
+        new Besin { Ad = "Tarhana Çorbası", Kategori = "Çorba", Kalori100g = 90, Protein100g = 3.5, Karbonhidrat100g = 14.0, Yag100g = 2.1 },
+        new Besin { Ad = "Bulgur Pilavı", Kategori = "Tahıl", Kalori100g = 83, Protein100g = 3.1, Karbonhidrat100g = 18.6, Yag100g = 0.2 },
+        new Besin { Ad = "Pirinç Pilavı (Tereyağlı)", Kategori = "Tahıl", Kalori100g = 145, Protein100g = 2.7, Karbonhidrat100g = 25.4, Yag100g = 3.5 },
+        new Besin { Ad = "Makarna (Haşlanmış)", Kategori = "Tahıl", Kalori100g = 131, Protein100g = 5.0, Karbonhidrat100g = 25.0, Yag100g = 1.1 },
+        new Besin { Ad = "Yoğurt (Yarım Yağlı)", Kategori = "Süt Ürünleri", Kalori100g = 61, Protein100g = 3.5, Karbonhidrat100g = 4.7, Yag100g = 3.3 },
+        new Besin { Ad = "Süzme Yoğurt", Kategori = "Süt Ürünleri", Kalori100g = 97, Protein100g = 9.0, Karbonhidrat100g = 3.6, Yag100g = 5.0 },
+        new Besin { Ad = "Ayran", Kategori = "İçecek", Kalori100g = 37, Protein100g = 1.8, Karbonhidrat100g = 2.6, Yag100g = 2.0 },
+        new Besin { Ad = "Süt (Yarım Yağlı)", Kategori = "Süt Ürünleri", Kalori100g = 46, Protein100g = 3.3, Karbonhidrat100g = 4.8, Yag100g = 1.5 },
+        new Besin { Ad = "Mevsim Salata (Zeytinyağlı)", Kategori = "Sebze", Kalori100g = 45, Protein100g = 1.1, Karbonhidrat100g = 4.5, Yag100g = 2.6 },
+        new Besin { Ad = "Zeytinyağlı Taze Fasulye", Kategori = "Sebze", Kalori100g = 68, Protein100g = 1.8, Karbonhidrat100g = 7.2, Yag100g = 3.6 },
+        new Besin { Ad = "Haşlanmış Brokoli", Kategori = "Sebze", Kalori100g = 35, Protein100g = 2.4, Karbonhidrat100g = 7.2, Yag100g = 0.4 },
+        new Besin { Ad = "Muz", Kategori = "Meyve", Kalori100g = 89, Protein100g = 1.1, Karbonhidrat100g = 22.8, Yag100g = 0.3 },
+        new Besin { Ad = "Elma", Kategori = "Meyve", Kalori100g = 52, Protein100g = 0.3, Karbonhidrat100g = 13.8, Yag100g = 0.2 },
+        new Besin { Ad = "Portakal", Kategori = "Meyve", Kalori100g = 47, Protein100g = 0.9, Karbonhidrat100g = 11.8, Yag100g = 0.1 },
+        new Besin { Ad = "Çilek", Kategori = "Meyve", Kalori100g = 32, Protein100g = 0.7, Karbonhidrat100g = 7.7, Yag100g = 0.3 },
+        new Besin { Ad = "Çiğ Badem", Kategori = "Kuruyemiş", Kalori100g = 579, Protein100g = 21.2, Karbonhidrat100g = 21.6, Yag100g = 49.9 },
+        new Besin { Ad = "Ceviz İçi", Kategori = "Kuruyemiş", Kalori100g = 654, Protein100g = 15.2, Karbonhidrat100g = 13.7, Yag100g = 65.2 },
+        new Besin { Ad = "Avokado", Kategori = "Meyve", Kalori100g = 160, Protein100g = 2.0, Karbonhidrat100g = 8.5, Yag100g = 14.7 },
+    };
+    var adlar = (await db.Besinler.Select(b => b.Ad).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    foreach (var b in katalog) if (adlar.Add(b.Ad)) db.Besinler.Add(b);
+    await db.SaveChangesAsync();
 }
 
 if (app.Environment.IsDevelopment())
@@ -28,13 +68,15 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseCors();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 // 1. KULLANICILAR
 app.MapGet("/api/kullanicilar", async (ApiDbContext db) => await db.Kullanicilar.ToListAsync());
 
 app.MapPost("/api/kullanicilar", async (Kullanici k, ApiDbContext db, BeslenmeHesaplayici hesaplayici) =>
 {
+    if (string.IsNullOrWhiteSpace(k.AdSoyad) || k.Yas < 18 || k.Yas > 100 || k.BoyCm < 100 || k.BoyCm > 250 || k.KiloKg < 30 || k.KiloKg > 350) return Results.BadRequest("Geçersiz profil bilgileri.");
     hesaplayici.TumHedefleriHesaplaVeAta(k);
     db.Kullanicilar.Add(k);
     await db.SaveChangesAsync();
@@ -79,8 +121,8 @@ app.MapGet("/api/besinler", async (ApiDbContext db) => await db.Besinler.OrderBy
 app.MapPost("/api/ogunler", async (OgunKaydi kayit, ApiDbContext db) =>
 {
     var besin = await db.Besinler.FindAsync(kayit.BesinId);
-    if (besin != null)
-        kayit.ToplamKalori = Math.Round((besin.Kalori100g * kayit.Gramaj) / 100.0, 1);
+    if (besin == null || !await db.Kullanicilar.AnyAsync(k => k.Id == kayit.KullaniciId) || !double.IsFinite(kayit.Gramaj) || kayit.Gramaj <= 0 || kayit.Gramaj > 5000) return Results.BadRequest("Geçersiz öğün.");
+    kayit.ToplamKalori = Math.Round((besin.Kalori100g * kayit.Gramaj) / 100.0, 1);
 
     kayit.Tarih = kayit.Tarih.Date;
     db.OgunKayitlari.Add(kayit);
@@ -99,6 +141,7 @@ app.MapDelete("/api/ogunler/{id:int}", async (int id, ApiDbContext db) =>
 
 app.MapPost("/api/aktivite", async (AktiviteVeSuKaydi kayit, ApiDbContext db) =>
 {
+    if (!await db.Kullanicilar.AnyAsync(k => k.Id == kayit.KullaniciId) || kayit.IcilenSuMl < 0 || kayit.IcilenSuMl > 3000 || kayit.SureDakika < 0 || kayit.SureDakika > 300) return Results.BadRequest("Geçersiz aktivite.");
     kayit.Tarih = kayit.Tarih.Date;
     db.AktiviteVeSuKayitlari.Add(kayit);
     await db.SaveChangesAsync();

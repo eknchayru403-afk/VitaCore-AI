@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
 using VitaCoreAI.Shared.Models;
 
@@ -15,6 +15,9 @@ namespace VitaCoreAI.API.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<OgunKaydi>().HasOne<Kullanici>().WithMany().HasForeignKey(x => x.KullaniciId);
+            modelBuilder.Entity<OgunKaydi>().HasOne(x => x.Besin).WithMany().HasForeignKey(x => x.BesinId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<AktiviteVeSuKaydi>().HasOne<Kullanici>().WithMany().HasForeignKey(x => x.KullaniciId);
             modelBuilder.Entity<Besin>().HasData(
                 new Besin { Id = 1, Ad = "Haşlanmış Yumurta", Kategori = "Kahvaltılık", Kalori100g = 155, Protein100g = 13, Karbonhidrat100g = 1.1, Yag100g = 11 },
                 new Besin { Id = 2, Ad = "Izgara Tavuk Göğsü", Kategori = "Ana Yemek", Kalori100g = 165, Protein100g = 31, Karbonhidrat100g = 0, Yag100g = 3.6 },

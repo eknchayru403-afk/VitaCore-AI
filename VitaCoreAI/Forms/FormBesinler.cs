@@ -1,4 +1,4 @@
-﻿using DevExpress.XtraEditors;
+using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using System;
@@ -23,7 +23,8 @@ namespace VitaCoreAI.Forms
         public FormBesinler()
         {
             Text = "Besin Kataloğu Yönetimi (100g Değerleri)";
-            Size = new Size(880, 540);
+            Size = new Size(1000, 650);
+            MinimumSize = new Size(900, 480);
             StartPosition = FormStartPosition.CenterParent;
 
             ArayuzuOlustur();
@@ -40,6 +41,9 @@ namespace VitaCoreAI.Forms
             gridBesinler.MainView = gridViewBesinler;
             gridViewBesinler.OptionsBehavior.Editable = false;
             gridViewBesinler.OptionsView.ShowGroupPanel = false;
+            gridViewBesinler.OptionsView.ShowAutoFilterRow = true;
+            gridViewBesinler.OptionsView.EnableAppearanceEvenRow = true;
+            gridViewBesinler.FocusedRowChanged += (s, e) => { if (gridViewBesinler.GetFocusedRow() is Besin b) { txtAd.Text = b.Ad; cmbKategori.Text = b.Kategori; spnKalori.Value = (decimal)b.Kalori100g; spnProtein.Value = (decimal)b.Protein100g; spnKarb.Value = (decimal)b.Karbonhidrat100g; spnYag.Value = (decimal)b.Yag100g; } };
             Controls.Add(gridBesinler);
             gridBesinler.BringToFront();
 
@@ -76,6 +80,21 @@ namespace VitaCoreAI.Forms
             var btnSil = new SimpleButton { Text = "Seçili Besini Sil", Location = new Point(700, 72), Size = new Size(150, 30) };
             btnSil.Click += BtnSil_Click;
             ustPanel.Controls.Add(btnSil);
+            var btnGuncelle = new SimpleButton { Text = "Seçili Besini Güncelle", Location = new Point(15, 72), Size = new Size(180, 30) };
+            btnGuncelle.Click += (s, e) => {
+                if (gridViewBesinler.GetFocusedRow() is not Besin b || string.IsNullOrWhiteSpace(txtAd.Text)) return;
+                if (spnProtein.Value + spnKarb.Value + spnYag.Value > 100 || spnKalori.Value < 0 || spnProtein.Value < 0 || spnKarb.Value < 0 || spnYag.Value < 0) { XtraMessageBox.Show("100 g için geçerli besin değerleri giriniz."); return; }
+                try {
+                    using var db = new AppDbContext();
+                    b.Ad = txtAd.Text.Trim(); b.Kategori = cmbKategori.Text;
+                    b.Kalori100g = (double)spnKalori.Value; b.Protein100g = (double)spnProtein.Value; b.Karbonhidrat100g = (double)spnKarb.Value; b.Yag100g = (double)spnYag.Value;
+                    new Repository<Besin>(db).Guncelle(b); ListeyiYenile();
+                } catch (Exception) { XtraMessageBox.Show("Besin güncellenemedi."); }
+            };
+            ustPanel.Controls.Add(btnGuncelle);
+            var btnCsv = new SimpleButton { Text = "CSV dışa aktar", Location = new Point(205, 72), Size = new Size(130, 30) };
+            btnCsv.Click += (s, e) => { using var dialog = new SaveFileDialog { Filter = "CSV|*.csv", FileName = "besinler.csv" }; if (dialog.ShowDialog() == DialogResult.OK) { try { gridViewBesinler.ExportToCsv(dialog.FileName); } catch (Exception) { XtraMessageBox.Show("Dosya kaydedilemedi."); } } };
+            ustPanel.Controls.Add(btnCsv);
         }
 
         private void ListeyiYenile()
@@ -116,6 +135,7 @@ namespace VitaCoreAI.Forms
         {
             if (gridViewBesinler.GetFocusedRow() is not Besin secili) return;
 
+            if (XtraMessageBox.Show("Seçili besin silinsin mi?", "Onay", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             try
             {
                 using var db = new AppDbContext();

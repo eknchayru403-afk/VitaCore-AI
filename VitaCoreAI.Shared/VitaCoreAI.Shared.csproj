@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -6,16 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Update="Models\AktiviteVeSuKaydi.cs">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <LastGenOutput>AktiviteVeSuKaydi.Designer.cs</LastGenOutput>
-    </Compile>
-    <Compile Update="Models\AktiviteVeSuKaydi.Designer.cs">
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>AktiviteVeSuKaydi.cs</DependentUpon>
-    </Compile>
-  </ItemGroup>
+
 
 </Project>
