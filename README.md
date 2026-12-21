@@ -16,3 +16,7 @@ Windows üzerinde derleme; profil oluşturma; besin ekle/listele/güncelle/sil; 
 
 ## Veri ve teslim
 API kataloğu mevcut masaüstü besin listesinden genişletildi. Değerler mevcut projeden alınmış yaklaşık değerlerdir, bağımsız doğrulanmadı. Gerçek sağlık verisi kullanmayın. Git geçmişinizi kendi mevcut deponuzda koruyun; bu ZIP .git içermez. Yapay zekâ kod desteğini raporda belirtin. Rapor, gerçek ekran görüntüleri, repo bağlantısı ve canlı demo öğrenci tarafından tamamlanmalıdır.
+
+
+## Masaüstü profil kalıcılığı
+Veritabanı artık `%LOCALAPPDATA%\VitaCoreAI\vitacore.db` konumundadır. İlk açılışta hedef yoksa aynı çalıştırma klasöründeki eski SQLite dosyası backup API ile aktarılır. Başka klasördeki eski kayıtları geri almak için tüm uygulamaları kapatın, eski `bin/Debug/net8.0-windows` klasöründeki veritabanını ve varsa `-wal`, `-shm` dosyalarını birlikte yedekleyin. Hedef veritabanı henüz yoksa eski dosyaları yeni çalıştırma klasörüne yerleştirip uygulamayı başlatın. Hedef zaten varsa üzerine yazmayın; iki veritabanı otomatik birleştirilmez. Windows üzerinde derleme ve yeniden açılış testi gereklidir.

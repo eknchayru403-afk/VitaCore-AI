@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.IO;
 using VitaCoreAI.Entities;
@@ -16,8 +16,8 @@ namespace VitaCoreAI.Data
         {
             if (!optionsBuilder.IsConfigured)
             {
-                string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "vitacore.db");
-                optionsBuilder.UseSqlite($"Data Source={dbPath}");
+                string dbPath = VeritabaniKonumu.DosyaYolu;
+                optionsBuilder.UseSqlite(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = dbPath }.ToString());
             }
         }
 

@@ -1,4 +1,4 @@
-﻿using DevExpress.XtraEditors;
+using DevExpress.XtraEditors;
 using System;
 using System.Drawing;
 using System.Linq;
@@ -21,8 +21,11 @@ namespace VitaCoreAI.Forms
         private LabelControl lblBmiSonuc = new();
         private readonly BeslenmeAnalizServisi _analizServisi = new();
 
-        public FormProfil()
+        private readonly int _kullaniciId;
+
+        public FormProfil(int kullaniciId)
         {
+            _kullaniciId = kullaniciId;
             Text = "Profil ve Sağlıklı Yaşam Hedefleri";
             Size = new Size(460, 480);
             StartPosition = FormStartPosition.CenterParent;
@@ -90,7 +93,7 @@ namespace VitaCoreAI.Forms
         private void VerileriYukle()
         {
             using var db = new AppDbContext();
-            var k = db.Kullanicilar.FirstOrDefault();
+            var k = db.Kullanicilar.Find(_kullaniciId);
             if (k == null) return;
 
             txtAdSoyad.Text = k.AdSoyad;
@@ -108,15 +111,15 @@ namespace VitaCoreAI.Forms
             try
             {
                 using var db = new AppDbContext();
-                var k = db.Kullanicilar.First();
+                var k = db.Kullanicilar.Find(_kullaniciId) ?? throw new InvalidOperationException("Profil bulunamadı.");
                 k.AdSoyad = txtAdSoyad.Text.Trim();
                 k.Yas = (int)spnYas.Value;
                 k.Cinsiyet = cmbCinsiyet.Text;
                 k.BoyCm = (double)spnBoy.Value;
                 k.KiloKg = (double)spnKilo.Value;
                 k.Hedef = cmbHedef.Text;
+                _analizServisi.TumHedefleriHesaplaVeAta(k);
                 k.GunlukSuHedefiMl = (double)spnSuHedefi.Value;
-                k.GunlukKaloriHedefi = _analizServisi.HedefKaloriHesapla(k);
 
                 db.SaveChanges();
                 XtraMessageBox.Show($"Profil güncellendi!\nYeni BMI: {k.BmiHesapla()}\nHesaplanan Günlük Kalori Hedefi: {k.GunlukKaloriHedefi} kcal",

@@ -15,11 +15,17 @@ namespace VitaCoreAI
             ApplicationConfiguration.Initialize();
             UserLookAndFeel.Default.SetSkinStyle("WXI");
 
-            // Yeni kolonlar (Protein/Lif hedefleri) eklendiği için eski db varsa sıfırdan temiz şemayla oluştur
-            using (var db = new AppDbContext())
+            try
             {
+                VeritabaniKonumu.Hazirla();
+                using var db = new AppDbContext();
                 db.Database.EnsureCreated();
                 VeritabaniGuncelleyici.LifKolonunuHazirla(db);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Veritabanı açılamadı. Kayıtlarınızı silmeyin.\n" + ex.Message, "VitaCore AI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
             }
 
             using var sihirbaz = new FormGirisSihirbazi();

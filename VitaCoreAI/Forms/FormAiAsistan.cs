@@ -1,4 +1,4 @@
-﻿using DevExpress.XtraEditors;
+using DevExpress.XtraEditors;
 using System;
 using System.Drawing;
 using System.Linq;
@@ -18,8 +18,11 @@ namespace VitaCoreAI.Forms
         private SimpleButton btnTarif = new();
         private readonly DateTime _seciliTarih;
 
-        public FormAiAsistan(DateTime seciliTarih)
+        private readonly int _kullaniciId;
+
+        public FormAiAsistan(DateTime seciliTarih, int kullaniciId)
         {
+            _kullaniciId = kullaniciId;
             _seciliTarih = seciliTarih;
             Text = "VitaCore AI - Akıllı Diyetisyen ve Tarif Asistanı (Gemini)";
             Size = new Size(760, 560);
@@ -74,7 +77,7 @@ namespace VitaCoreAI.Forms
                 memoSonuc.Text = "Gemini AI günlük beslenme verilerini ve hedeflerini analiz ediyor, lütfen bekleyin...";
 
                 using var db = new AppDbContext();
-                var kullanici = db.Kullanicilar.First();
+                var kullanici = db.Kullanicilar.Find(_kullaniciId) ?? throw new InvalidOperationException("Profil bulunamadı.");
                 var ogunler = _analizServisi.TariheGoreOgunleriGetir(db, kullanici.Id, _seciliTarih);
                 double toplamSu = db.AktiviteVeSuKayitlari
                     .Where(a => a.KullaniciId == kullanici.Id && a.Tarih.Date == _seciliTarih.Date)
@@ -107,7 +110,7 @@ namespace VitaCoreAI.Forms
                 memoSonuc.Text = "Gemini AI kalan kalori hakkına uygun sağlıklı tarif hazırlıyor...";
 
                 using var db = new AppDbContext();
-                var kullanici = db.Kullanicilar.First();
+                var kullanici = db.Kullanicilar.Find(_kullaniciId) ?? throw new InvalidOperationException("Profil bulunamadı.");
                 var ogunler = _analizServisi.TariheGoreOgunleriGetir(db, kullanici.Id, _seciliTarih);
                 double alinan = ogunler.Sum(o => o.ToplamKalori);
                 double kalan = Math.Max(200, kullanici.GunlukKaloriHedefi - alinan);

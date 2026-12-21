@@ -1,4 +1,4 @@
-﻿using DevExpress.Utils.Animation;
+using DevExpress.Utils.Animation;
 using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
@@ -307,6 +307,12 @@ namespace VitaCoreAI.Forms
                 int id = Convert.ToInt32(lkpKayitliKullanicilar.EditValue);
                 using var db = new AppDbContext();
                 SecilenKullanici = db.Kullanicilar.Find(id);
+                if (SecilenKullanici == null)
+                {
+                    XtraMessageBox.Show("Profil bulunamadı. Liste yenilendi.", "Uyarı");
+                    KayitliKullanicilariYukle();
+                    return;
+                }
                 DialogResult = DialogResult.OK;
                 Close();
             };
@@ -348,9 +354,9 @@ namespace VitaCoreAI.Forms
         private void KayitliKullanicilariYukle()
         {
             using var db = new AppDbContext();
-            var liste = db.Kullanicilar.ToList();
+            var liste = db.Kullanicilar.OrderByDescending(k => k.Id).ToList();
             lkpKayitliKullanicilar.Properties.DataSource = liste;
-            if (liste.Any()) lkpKayitliKullanicilar.EditValue = liste.First().Id;
+            lkpKayitliKullanicilar.EditValue = liste.Any() ? (object)liste.First().Id : null;
         }
 
         // 3. SAYFA: FİZİKSEL BİLGİLER

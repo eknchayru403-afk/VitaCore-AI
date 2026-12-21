@@ -86,7 +86,7 @@ namespace VitaCoreAI
 
         private Kullanici AktifKullaniciyiGetir(AppDbContext db)
         {
-            return db.Kullanicilar.Find(_aktifKullaniciId) ?? db.Kullanicilar.First();
+            return db.Kullanicilar.Find(_aktifKullaniciId) ?? throw new InvalidOperationException("Aktif profil bulunamadı.");
         }
 
         private void OrnekBesinleriZenginlestir()
@@ -216,7 +216,7 @@ namespace VitaCoreAI
             var itemKamera = MenuElemaniOlustur("📸  Kamera ile Yemek Tanı", (s, e) => KameraAnalizAc());
             var itemAiAsistan = MenuElemaniOlustur("🤖  AI Diyetisyen & Tarifler", (s, e) =>
             {
-                using var frm = new FormAiAsistan(dtSeciliTarih.DateTime.Date);
+                using var frm = new FormAiAsistan(dtSeciliTarih.DateTime.Date, _aktifKullaniciId);
                 frm.ShowDialog();
             });
             var itemBesinler = MenuElemaniOlustur("🥗  Besin Kataloğu (CRUD)", (s, e) =>
@@ -228,7 +228,7 @@ namespace VitaCoreAI
             });
             var itemProfil = MenuElemaniOlustur("🎯  Profil & Kalori Hedefi", (s, e) =>
             {
-                using var frm = new FormProfil();
+                using var frm = new FormProfil(_aktifKullaniciId);
                 if (frm.ShowDialog() == DialogResult.OK) VerileriYenile(efektli: true);
             });
             var itemExcel = MenuElemaniOlustur("📥  Excel Raporu Al (.xlsx)", (s, e) =>
