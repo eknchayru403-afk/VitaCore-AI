@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -92,7 +92,7 @@ namespace VitaCoreAI.Services
         public async Task<List<AyristirilmisOgunDto>> DogalDildenOgunAyristirAsync(string kullaniciMetni)
         {
             string prompt = $@"
-Sen bir beslenme veri ayrıştırıcısısın. Kullanıcının yazdığı yemek cümlesini analiz et ve içindeki her bir besini tahmini gramajı ve toplam besin değerleriyle birlikte JSON dizisi olarak döndür.
+Sen bir beslenme veri ayrıştırıcısısın. Kullanıcının yazdığı yemek cümlesini analiz et ve içindeki her bir besini tahmini gramajı ve toplam besin değerleriyle (Lif gram olarak, bilinmiyorsa null) birlikte JSON dizisi olarak döndür.
 Öğün tipi sadece şunlardan biri olabilir: ""Sabah"", ""Öğle"", ""Akşam"", ""Ara Öğün"".
 
 Kullanıcı metni: ""{kullaniciMetni}""
@@ -106,7 +106,8 @@ Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
     ""Kalori"": 155,
     ""Protein"": 13,
     ""Karbonhidrat"": 1.1,
-    ""Yag"": 11
+    ""Yag"": 11,
+    ""Lif"": 0
   }}
 ]";
 
@@ -121,7 +122,7 @@ Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
 
             string prompt = @"
 Bu fotoğraftaki tabağı / yiyecekleri uzman bir diyetisyen gözüyle analiz et.
-Fotoğrafta görünen her bir yiyeceği ayrı ayrı tespit et, porsiyon boyutuna göre tahmini gramajını ve toplam kalori, protein, karbonhidrat, yağ değerlerini hesapla.
+Fotoğrafta görünen her bir yiyeceği ayrı ayrı tespit et, porsiyon boyutuna göre tahmini gramajını ve toplam kalori, protein, karbonhidrat, yağ ve lif (bilinmiyorsa null) değerlerini hesapla.
 Öğün tipi sadece şunlardan biri olabilir: ""Sabah"", ""Öğle"", ""Akşam"", ""Ara Öğün"". (Yemeğin türüne göre en uygun öğünü seç).
 Eğer fotoğrafta hiçbir yiyecek veya içecek yoksa boş dizi [] döndür.
 
@@ -134,7 +135,8 @@ Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
     ""Kalori"": 248,
     ""Protein"": 46.5,
     ""Karbonhidrat"": 0,
-    ""Yag"": 5.4
+    ""Yag"": 5.4,
+    ""Lif"": 0
   }
 ]";
 

@@ -48,7 +48,8 @@ namespace VitaCoreAI
 
         private GridControl gridOgunler = new();
         private GridView gridViewOgunler = new();
-        private ChartControl chartMakro = new();
+        private readonly TableLayoutPanel hedefPanel = new();
+        private readonly Dictionary<string, (LabelControl Deger, ProgressBarControl Cubuk, LabelControl Durum)> hedefSatirlari = new();
         private PanelControl anaAlan = new();
 
         public Form1(int kullaniciId = 1)
@@ -471,19 +472,30 @@ namespace VitaCoreAI
             gridViewOgunler.Appearance.Row.Font = new Font("Segoe UI", 9.5f);
             altTablo.Controls.Add(gridOgunler, 0, 0);
 
-            chartMakro.Dock = DockStyle.Fill;
-            chartMakro.BackColor = Color.FromArgb(244, 246, 255);
-            chartMakro.Legend.BackColor = Color.FromArgb(244, 246, 255);
-            chartMakro.Legend.Visibility = DefaultBoolean.True;
-            chartMakro.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.Center;
-            chartMakro.Legend.AlignmentVertical = LegendAlignmentVertical.BottomOutside;
-            chartMakro.Titles.Add(new ChartTitle
+            hedefPanel.Dock = DockStyle.Fill;
+            hedefPanel.BackColor = Color.White;
+            hedefPanel.Padding = new Padding(12);
+            hedefPanel.ColumnCount = 1;
+            hedefPanel.RowCount = 7;
+            hedefPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+            hedefPanel.Controls.Add(new LabelControl { Text = "Günlük beslenme hedefleri", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 12, FontStyle.Bold) }, 0, 0);
+            string[] adlar = { "Kalori", "Protein", "Karbonhidrat", "Yağ", "Lif", "Su" };
+            for (int i = 0; i < adlar.Length; i++)
             {
-                Text = "🍩 Günlük Makro Besin Dağılımı",
-                Font = new Font("Segoe UI", 11.5f, FontStyle.Bold),
-                TextColor = Color.FromArgb(19, 78, 74)
-            });
-            altTablo.Controls.Add(chartMakro, 1, 0);
+                hedefPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / 6));
+                var satir = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0, 2, 0, 2) };
+                satir.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
+                satir.RowStyles.Add(new RowStyle(SizeType.Percent, 25));
+                satir.RowStyles.Add(new RowStyle(SizeType.Percent, 35));
+                var deger = new LabelControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+                var cubuk = new ProgressBarControl { Dock = DockStyle.Fill };
+                cubuk.Properties.Minimum = 0; cubuk.Properties.Maximum = 100;
+                var durum = new LabelControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8) };
+                satir.Controls.Add(deger, 0, 0); satir.Controls.Add(cubuk, 0, 1); satir.Controls.Add(durum, 0, 2);
+                hedefSatirlari.Add(adlar[i], (deger, cubuk, durum));
+                hedefPanel.Controls.Add(satir, 0, i + 1);
+            }
+            altTablo.Controls.Add(hedefPanel, 1, 0);
         }
 
         private AccordionControlElement MenuElemaniOlustur(string baslik, EventHandler tiklama)
@@ -600,13 +612,20 @@ namespace VitaCoreAI
                     Kalori = $"🔥 {o.ToplamKalori} kcal",
                     Protein = o.Besin != null ? $"{Math.Round(o.Besin.Protein100g * o.Gramaj / 100.0, 1)} g" : "0 g",
                     Karb = o.Besin != null ? $"{Math.Round(o.Besin.Karbonhidrat100g * o.Gramaj / 100.0, 1)} g" : "0 g",
+                    Lif = o.Besin?.Lif100g is double lif ? $"{lif * o.Gramaj / 100:0.0} g" : "Bilinmiyor",
                     Yağ = o.Besin != null ? $"{Math.Round(o.Besin.Yag100g * o.Gramaj / 100.0, 1)} g" : "0 g"
                 }).ToList();
 
                 if (gridViewOgunler.Columns["Id"] != null)
                     gridViewOgunler.Columns["Id"].Visible = false;
 
-                GrafigiGuncelle(makrolar.Protein, makrolar.Karb, makrolar.Yag);
+                var lifSonuc = _analizServisi.GunlukLifHesapla(ogunler);
+                HedefiGuncelle("Kalori", makrolar.Kalori, kullanici.GunlukKaloriHedefi, "kcal");
+                HedefiGuncelle("Protein", makrolar.Protein, kullanici.GunlukProteinHedefi, "g");
+                HedefiGuncelle("Karbonhidrat", makrolar.Karb, kullanici.GunlukKarbonhidratHedefi, "g");
+                HedefiGuncelle("Yağ", makrolar.Yag, kullanici.GunlukYagHedefi, "g");
+                HedefiGuncelle("Lif", lifSonuc.BilinenLif, kullanici.GunlukLifHedefi, "g", lifSonuc.EksikKayit);
+                HedefiGuncelle("Su", toplamSu, kullanici.GunlukSuHedefiMl, "ml");
             }
             finally
             {
@@ -617,24 +636,15 @@ namespace VitaCoreAI
             }
         }
 
-        private void GrafigiGuncelle(double protein, double karb, double yag)
+        private void HedefiGuncelle(string ad, double alinan, double hedef, string birim, int eksik = 0)
         {
-            chartMakro.Series.Clear();
-            var seri = new Series("Makrolar", ViewType.Doughnut);
-
-            var pProtein = new SeriesPoint("🥩 Protein", protein > 0 ? protein : 1) { Color = Color.FromArgb(16, 185, 129) };
-            var pKarb = new SeriesPoint("🌾 Karbonhidrat", karb > 0 ? karb : 1) { Color = Color.FromArgb(59, 130, 246) };
-            var pYag = new SeriesPoint("🥑 Yağ", yag > 0 ? yag : 1) { Color = Color.FromArgb(245, 158, 11) };
-
-            seri.Points.AddRange(new[] { pProtein, pKarb, pYag });
-            seri.Label.TextPattern = "{A}: {VP:P0}";
-
-            if (seri.View is DoughnutSeriesView view)
-            {
-                view.HoleRadiusPercent = 55;
-            }
-
-            chartMakro.Series.Add(seri);
+            var satir = hedefSatirlari[ad];
+            double yuzde = hedef > 0 ? alinan / hedef * 100 : 0;
+            satir.Deger.Text = $"{ad}: {(eksik > 0 ? "≥ " : "")}{alinan:0.#} / {hedef:0.#} {birim}";
+            satir.Cubuk.Position = (int)Math.Clamp(Math.Round(yuzde), 0, 100);
+            satir.Durum.Appearance.ForeColor = eksik > 0 ? Color.DarkGoldenrod : alinan > hedef && hedef > 0 ? Color.Firebrick : Color.FromArgb(19, 78, 74);
+            satir.Durum.Text = hedef <= 0 ? "Hedef tanımlanmamış" : eksik > 0 ? $"%{yuzde:0} en az • {eksik} kayıt eksik; kalan belirsiz" :
+                $"%{yuzde:0} • " + (alinan > hedef ? $"Hedef aşımı: {alinan-hedef:0.#} {birim}" : alinan == hedef ? "Hedef tamamlandı" : $"Kalan: {hedef-alinan:0.#} {birim}");
         }
 
         private void BtnManuelOgun_Click(object? sender, EventArgs e)
@@ -735,7 +745,8 @@ namespace VitaCoreAI
                             Kalori100g = Math.Round(item.Kalori * oran, 1),
                             Protein100g = Math.Round(item.Protein * oran, 1),
                             Karbonhidrat100g = Math.Round(item.Karbonhidrat * oran, 1),
-                            Yag100g = Math.Round(item.Yag * oran, 1)
+                            Yag100g = Math.Round(item.Yag * oran, 1),
+                            Lif100g = item.Lif is double lif && item.Gramaj > 0 && lif >= 0 && lif <= item.Gramaj ? Math.Round(lif * oran, 1) : null
                         };
                         db.Besinler.Add(mevcutBesin);
                         db.SaveChanges();
@@ -797,7 +808,8 @@ namespace VitaCoreAI
                             Kalori100g = Math.Round(item.Kalori * oran, 1),
                             Protein100g = Math.Round(item.Protein * oran, 1),
                             Karbonhidrat100g = Math.Round(item.Karbonhidrat * oran, 1),
-                            Yag100g = Math.Round(item.Yag * oran, 1)
+                            Yag100g = Math.Round(item.Yag * oran, 1),
+                            Lif100g = item.Lif is double lif && item.Gramaj > 0 && lif >= 0 && lif <= item.Gramaj ? Math.Round(lif * oran, 1) : null
                         };
                         db.Besinler.Add(mevcutBesin);
                         db.SaveChanges();

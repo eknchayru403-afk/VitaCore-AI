@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace VitaCoreAI.Entities
 {
@@ -10,6 +10,7 @@ namespace VitaCoreAI.Entities
         public double Protein100g { get; set; }
         public double Karbonhidrat100g { get; set; }
         public double Yag100g { get; set; }
+        public double? Lif100g { get; set; }
 
         public ICollection<OgunKaydi> OgunKayitlari { get; set; } = new List<OgunKaydi>();
     }

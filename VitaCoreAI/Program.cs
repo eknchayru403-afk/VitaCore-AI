@@ -1,4 +1,4 @@
-﻿using DevExpress.LookAndFeel;
+using DevExpress.LookAndFeel;
 using System;
 using System.IO;
 using System.Windows.Forms;
@@ -19,6 +19,7 @@ namespace VitaCoreAI
             using (var db = new AppDbContext())
             {
                 db.Database.EnsureCreated();
+                VeritabaniGuncelleyici.LifKolonunuHazirla(db);
             }
 
             using var sihirbaz = new FormGirisSihirbazi();

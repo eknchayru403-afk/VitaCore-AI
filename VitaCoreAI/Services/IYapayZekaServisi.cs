@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using VitaCoreAI.Entities;
 
@@ -13,6 +13,7 @@ namespace VitaCoreAI.Services
         public double Protein { get; set; }
         public double Karbonhidrat { get; set; }
         public double Yag { get; set; }
+        public double? Lif { get; set; }
     }
 
     public interface IYapayZekaServisi

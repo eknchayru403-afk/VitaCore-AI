@@ -17,6 +17,7 @@ namespace VitaCoreAI.Forms
         private ComboBoxEdit cmbKategori = new();
         private SpinEdit spnKalori = new();
         private SpinEdit spnProtein = new();
+        private TextEdit txtLif = new();
         private SpinEdit spnKarb = new();
         private SpinEdit spnYag = new();
 
@@ -43,7 +44,7 @@ namespace VitaCoreAI.Forms
             gridViewBesinler.OptionsView.ShowGroupPanel = false;
             gridViewBesinler.OptionsView.ShowAutoFilterRow = true;
             gridViewBesinler.OptionsView.EnableAppearanceEvenRow = true;
-            gridViewBesinler.FocusedRowChanged += (s, e) => { if (gridViewBesinler.GetFocusedRow() is Besin b) { txtAd.Text = b.Ad; cmbKategori.Text = b.Kategori; spnKalori.Value = (decimal)b.Kalori100g; spnProtein.Value = (decimal)b.Protein100g; spnKarb.Value = (decimal)b.Karbonhidrat100g; spnYag.Value = (decimal)b.Yag100g; } };
+            gridViewBesinler.FocusedRowChanged += (s, e) => { if (gridViewBesinler.GetFocusedRow() is Besin b) { txtAd.Text = b.Ad; cmbKategori.Text = b.Kategori; spnKalori.Value = (decimal)b.Kalori100g; spnProtein.Value = (decimal)b.Protein100g; spnKarb.Value = (decimal)b.Karbonhidrat100g; spnYag.Value = (decimal)b.Yag100g; txtLif.Text = b.Lif100g?.ToString("0.##") ?? ""; } };
             Controls.Add(gridBesinler);
             gridBesinler.BringToFront();
 
@@ -73,6 +74,8 @@ namespace VitaCoreAI.Forms
             spnYag.Properties.MaxValue = 100; spnYag.Location = new Point(610, 35); spnYag.Size = new Size(75, 24);
             ustPanel.Controls.Add(spnYag);
 
+            ustPanel.Controls.Add(new LabelControl { Text = "Lif (g/100g, boş = bilinmiyor):", Location = new Point(345, 67) });
+            txtLif.Location = new Point(345, 90); txtLif.Size = new Size(170, 24); ustPanel.Controls.Add(txtLif);
             var btnEkle = new SimpleButton { Text = "Yeni Besin Ekle", Location = new Point(700, 32), Size = new Size(150, 30) };
             btnEkle.Click += BtnEkle_Click;
             ustPanel.Controls.Add(btnEkle);
@@ -84,10 +87,11 @@ namespace VitaCoreAI.Forms
             btnGuncelle.Click += (s, e) => {
                 if (gridViewBesinler.GetFocusedRow() is not Besin b || string.IsNullOrWhiteSpace(txtAd.Text)) return;
                 if (spnProtein.Value + spnKarb.Value + spnYag.Value > 100 || spnKalori.Value < 0 || spnProtein.Value < 0 || spnKarb.Value < 0 || spnYag.Value < 0) { XtraMessageBox.Show("100 g için geçerli besin değerleri giriniz."); return; }
+                if (!LifOku(out var lif)) return;
                 try {
                     using var db = new AppDbContext();
                     b.Ad = txtAd.Text.Trim(); b.Kategori = cmbKategori.Text;
-                    b.Kalori100g = (double)spnKalori.Value; b.Protein100g = (double)spnProtein.Value; b.Karbonhidrat100g = (double)spnKarb.Value; b.Yag100g = (double)spnYag.Value;
+                    b.Kalori100g = (double)spnKalori.Value; b.Protein100g = (double)spnProtein.Value; b.Karbonhidrat100g = (double)spnKarb.Value; b.Yag100g = (double)spnYag.Value; b.Lif100g = lif;
                     new Repository<Besin>(db).Guncelle(b); ListeyiYenile();
                 } catch (Exception) { XtraMessageBox.Show("Besin güncellenemedi."); }
             };
@@ -114,6 +118,7 @@ namespace VitaCoreAI.Forms
                 return;
             }
 
+            if (!LifOku(out var lif)) return;
             using var db = new AppDbContext();
             var repo = new Repository<Besin>(db);
             repo.Ekle(new Besin
@@ -123,12 +128,21 @@ namespace VitaCoreAI.Forms
                 Kalori100g = (double)spnKalori.Value,
                 Protein100g = (double)spnProtein.Value,
                 Karbonhidrat100g = (double)spnKarb.Value,
-                Yag100g = (double)spnYag.Value
+                Yag100g = (double)spnYag.Value,
+                Lif100g = lif
             });
 
             txtAd.Text = "";
             ListeyiYenile();
             XtraMessageBox.Show("Besin kataloğa eklendi.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private bool LifOku(out double? lif)
+        {
+            lif = null;
+            if (string.IsNullOrWhiteSpace(txtLif.Text)) return true;
+            if (double.TryParse(txtLif.Text, out double deger) && double.IsFinite(deger) && deger >= 0 && deger <= 100) { lif = deger; return true; }
+            XtraMessageBox.Show("Lif değeri 0–100 arasında olmalı veya boş bırakılmalıdır."); return false;
         }
 
         private void BtnSil_Click(object? sender, EventArgs e)

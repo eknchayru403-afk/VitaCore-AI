@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,6 +64,12 @@ namespace VitaCoreAI.Services
                 .Where(o => o.KullaniciId == kullaniciId && o.Tarih.Date == tarih.Date)
                 .OrderByDescending(o => o.Id)
                 .ToList();
+        }
+
+        public (double BilinenLif, int EksikKayit) GunlukLifHesapla(List<OgunKaydi> ogunler)
+        {
+            return (ogunler.Sum(o => (o.Besin?.Lif100g ?? 0) * o.Gramaj / 100.0),
+                ogunler.Count(o => o.Besin?.Lif100g == null));
         }
 
         public (double Kalori, double Protein, double Karb, double Yag) GunlukMakrolariHesapla(List<OgunKaydi> ogunler)
