@@ -8,3 +8,9 @@
 - Sade hayvansal ve süzülmüş sade çay ürünleri: lif içermez kabul edilir; ek malzemeli tarifler bu kategoriye dahil edilmez.
 - Genel katalog adları referans gıdanın benzeri olarak eşleştirildi; zeytin çeşidi/kürleme ve pilav tarifi farkı nedeniyle kesin analiz değildir. Mevcut dolu değerler üzerine yazılmaz. Kaynak eşleştirilemeyen yemekler manuel girilir veya AI tahmini olarak işaretlenir. Diğer katalog kalori/makro değerleri önceki projeden gelmektedir, bu çalışmada tümü bağımsız doğrulanmadı.
 - Aktif yaşamın enerji tahmini üzerindeki önemi: NIDDK https://www.niddk.nih.gov/bwp ve Health Canada https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html . İki anket alanından türetilen katsayı, eğitim amaçlı basit bir yaklaşımdır; doğrulanmış klinik ölçüm değildir. Kalori referansı yalnızca tahmini bakım enerjisidir; kilo hedefi niyet olarak saklanır, otomatik açığa/fazlaya dönüştürülmez. Makro/lif/su referansları yaklaşık demo hesabıdır.
+
+
+## Web aktivite kayıtları
+- [2024 Adult Compendium of Physical Activities](https://pacompendium.com/adult-compendium/): 19–59 yaş referans aktivite kodları; yürüyüş, koşu, bisiklet, kuvvet, yüzme, dans ve ev egzersizi açıklamaları.
+- [2024 Adult Compendium güncellemesinin araştırma makalesi](https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/): MET yaklaşık 1 kcal/kg/saat olarak yorumlanır. Eğitim amaçlı brüt enerji tahmininde bu yaklaşık ilişki kullanılır. Bireysel ölçüm değildir.
+- Günlük adım toplamı ayrı tutulur, aynı gün tekrar girilince güncellenir. Adım sayısından tek başına enerji tahmini yapılmaz. Diğer aktiviteler ve referans yaş aralığı dışında enerji tahmini gösterilmez. Eski sabit dakika başı değerler yeni web tahmininde kullanılmaz. Tahmin hiçbir beslenme referansından çıkarılmaz.

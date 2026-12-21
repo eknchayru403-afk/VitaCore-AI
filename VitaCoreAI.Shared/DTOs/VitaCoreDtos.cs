@@ -34,6 +34,9 @@ namespace VitaCoreAI.Shared.DTOs
         public int EksikLifKaydi { get; set; }
         public double IcilenSuMl { get; set; }
         public double YakilanKalori { get; set; }
+        public int? ToplamAdim { get; set; }
+        public int ToplamEgzersizDakika { get; set; }
+        public List<AktiviteVeSuKaydi> AktiviteKayitlari { get; set; } = new();
         public List<OgunKaydi> Ogunler { get; set; } = new();
     }
 

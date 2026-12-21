@@ -23,7 +23,7 @@ using (var scope = app.Services.CreateScope())
     var conn = db.Database.GetDbConnection();
     await conn.OpenAsync();
     try {
-        foreach (var (table, column, type) in new[] { ("Kullanicilar", "GunlukHareket", "INTEGER"), ("Kullanicilar", "EgzersizSikligi", "INTEGER"), ("Besinler", "Lif100g", "REAL") }) {
+        foreach (var (table, column, type) in new[] { ("Kullanicilar", "GunlukHareket", "INTEGER"), ("Kullanicilar", "EgzersizSikligi", "INTEGER"), ("Besinler", "Lif100g", "REAL"), ("AktiviteVeSuKayitlari", "AdimSayisi", "INTEGER"), ("AktiviteVeSuKayitlari", "AktiviteKodu", "TEXT"), ("AktiviteVeSuKayitlari", "Yogunluk", "TEXT"), ("AktiviteVeSuKayitlari", "Met", "REAL"), ("AktiviteVeSuKayitlari", "TahminiEnerjiKcal", "REAL") }) {
             using var cmd = conn.CreateCommand();
             cmd.CommandText = $"PRAGMA table_info({table})";
             bool exists = false;
@@ -136,6 +136,9 @@ app.MapGet("/api/ozet/{kullaniciId:int}", async (int kullaniciId, DateTime? tari
         EksikLifKaydi = ogunler.Count(o => o.Besin?.Lif100g == null),
         IcilenSuMl = aktiviteler.Sum(a => a.IcilenSuMl),
         YakilanKalori = Math.Round(aktiviteler.Sum(a => a.YakilanKaloriHesapla()), 1),
+        ToplamAdim = aktiviteler.Where(a => a.AdimSayisi.HasValue).OrderByDescending(a => a.Id).FirstOrDefault()?.AdimSayisi,
+        ToplamEgzersizDakika = aktiviteler.Sum(a => a.SureDakika),
+        AktiviteKayitlari = aktiviteler.OrderByDescending(a => a.Id).ToList(),
         Ogunler = ogunler
     };
 
@@ -144,6 +147,37 @@ app.MapGet("/api/ozet/{kullaniciId:int}", async (int kullaniciId, DateTime? tari
 
 // 3. BESİNLER & MANUEL ÖĞÜN / SU / EGZERSİZ
 app.MapGet("/api/besinler", async (ApiDbContext db) => await db.Besinler.OrderBy(b => b.Ad).ToListAsync());
+
+// Web ve mobil uyumlu arayüzden, etiketteki bilinen değerlerle besin ekleme.
+app.MapPost("/api/besinler", async (YeniBesinDto istek, ApiDbContext db) =>
+{
+    var ad = istek.Ad?.Trim();
+    var kategori = istek.Kategori?.Trim();
+    if (string.IsNullOrWhiteSpace(ad) || ad.Length > 100 || string.IsNullOrWhiteSpace(kategori) || kategori.Length > 60)
+        return Results.BadRequest("Besin adı ve kategori gereklidir.");
+    if (!GecerliBesinDegeri(istek.Kalori100g, 1000) || !GecerliBesinDegeri(istek.Protein100g, 100) ||
+        !GecerliBesinDegeri(istek.Karbonhidrat100g, 100) || !GecerliBesinDegeri(istek.Yag100g, 100) ||
+        (istek.Lif100g.HasValue && !GecerliBesinDegeri(istek.Lif100g, 100)))
+        return Results.BadRequest("100 gram için geçerli besin değerleri giriniz; bilinmeyen lif boş bırakılabilir.");
+
+    var adlar = await db.Besinler.Select(b => b.Ad).ToListAsync();
+    var karsilastirici = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), true);
+    if (adlar.Any(x => karsilastirici.Equals(x.Trim(), ad)))
+        return Results.BadRequest("Bu adla kayıtlı bir besin zaten var. Katalogdan seçiniz.");
+
+    var besin = new Besin
+    {
+        Ad = ad, Kategori = kategori,
+        Kalori100g = istek.Kalori100g.GetValueOrDefault(),
+        Protein100g = istek.Protein100g.GetValueOrDefault(),
+        Karbonhidrat100g = istek.Karbonhidrat100g.GetValueOrDefault(),
+        Yag100g = istek.Yag100g.GetValueOrDefault(), Lif100g = istek.Lif100g
+    };
+    db.Besinler.Add(besin);
+    await db.SaveChangesAsync();
+    return Results.Ok(besin);
+});
+
 
 app.MapPost("/api/ogunler", async (OgunKaydi kayit, ApiDbContext db) =>
 {
@@ -166,13 +200,58 @@ app.MapDelete("/api/ogunler/{id:int}", async (int id, ApiDbContext db) =>
     return Results.Ok();
 });
 
-app.MapPost("/api/aktivite", async (AktiviteVeSuKaydi kayit, ApiDbContext db) =>
+app.MapGet("/api/aktivite-turleri", () => AktiviteHesaplayici.Turler);
+
+app.MapPost("/api/aktivite", async (AktiviteIstegiDto istek, ApiDbContext db) =>
 {
-    if (!await db.Kullanicilar.AnyAsync(k => k.Id == kayit.KullaniciId) || kayit.IcilenSuMl < 0 || kayit.IcilenSuMl > 3000 || kayit.SureDakika < 0 || kayit.SureDakika > 300) return Results.BadRequest("Geçersiz aktivite.");
-    kayit.Tarih = kayit.Tarih.Date;
+    var kullanici = await db.Kullanicilar.FindAsync(istek.KullaniciId);
+    if (kullanici == null || istek.Tarih == default) return Results.BadRequest("Geçerli profil ve tarih seçiniz.");
+    var gun = istek.Tarih.Date;
+    double su = istek.IcilenSuMl ?? 0;
+    int sure = istek.SureDakika ?? 0;
+    if (!double.IsFinite(su) || su < 0 || su > 3000 || sure < 0 || sure > 300 ||
+        (istek.AdimSayisi.HasValue && (istek.AdimSayisi.Value < 0 || istek.AdimSayisi.Value > 100000)))
+        return Results.BadRequest("Geçersiz aktivite verisi.");
+    var kayit = new AktiviteVeSuKaydi { KullaniciId = kullanici.Id, Tarih = gun, DakikaBasiKalori = 0 };
+    if (istek.AdimSayisi is int adim)
+    {
+        if (su != 0 || sure != 0 || !string.IsNullOrWhiteSpace(istek.AktiviteKodu))
+            return Results.BadRequest("Adım sayısını ayrı kaydediniz.");
+        // Günlük toplam tekrar girildiğinde önceki toplamı değiştir, üstüne ekleme.
+        var onceki = await db.AktiviteVeSuKayitlari.Where(a => a.KullaniciId == kullanici.Id && a.Tarih.Date == gun && a.AdimSayisi != null).OrderByDescending(a => a.Id).FirstOrDefaultAsync();
+        if (onceki != null) { onceki.AdimSayisi = adim; await db.SaveChangesAsync(); return Results.Ok(onceki); }
+        kayit.AdimSayisi = adim; kayit.EgzersizAdi = "Günlük adım";
+    }
+    else if (su > 0)
+    {
+        if (sure != 0 || !string.IsNullOrWhiteSpace(istek.AktiviteKodu)) return Results.BadRequest("Su kaydını ayrı yapınız.");
+        kayit.IcilenSuMl = su;
+    }
+    else
+    {
+        if (sure < 1) return Results.BadRequest("Egzersiz süresi gereklidir.");
+        var tanim = AktiviteHesaplayici.Bul(istek.AktiviteKodu);
+        if (tanim == null) return Results.BadRequest("Aktivite türü ve yoğunluğunu seçiniz.");
+        string? ozelAd = istek.EgzersizAdi?.Trim();
+        if (tanim.Kod == "diger" && (string.IsNullOrWhiteSpace(ozelAd) || ozelAd.Length > 100))
+            return Results.BadRequest("Diğer aktivitenin adını giriniz.");
+        kayit.AktiviteKodu = tanim.Kod;
+        kayit.EgzersizAdi = tanim.Kod == "diger" ? ozelAd! : tanim.Tur;
+        kayit.Yogunluk = tanim.Yogunluk; kayit.SureDakika = sure; kayit.Met = tanim.Met;
+        kayit.TahminiEnerjiKcal = AktiviteHesaplayici.EnerjiTahmini(tanim, kullanici.Yas, kullanici.KiloKg, sure);
+    }
     db.AktiviteVeSuKayitlari.Add(kayit);
     await db.SaveChangesAsync();
     return Results.Ok(kayit);
+});
+
+app.MapDelete("/api/aktivite/{id:int}", async (int id, int kullaniciId, ApiDbContext db) =>
+{
+    var kayit = await db.AktiviteVeSuKayitlari.FirstOrDefaultAsync(a => a.Id == id && a.KullaniciId == kullaniciId);
+    if (kayit == null) return Results.NotFound();
+    db.AktiviteVeSuKayitlari.Remove(kayit);
+    await db.SaveChangesAsync();
+    return Results.Ok();
 });
 
 // 4. AI DOĞAL DİL ÖĞÜN ANALİZİ
@@ -237,3 +316,12 @@ static async Task AiSonuclariniKaydet(ApiDbContext db, int kullaniciId, DateTime
     }
     await db.SaveChangesAsync();
 }
+
+static bool GecerliBesinDegeri(double? deger, double ustSinir) =>
+    deger is double v && double.IsFinite(v) && v >= 0 && v <= ustSinir;
+
+record YeniBesinDto(string? Ad, string? Kategori, double? Kalori100g, double? Protein100g,
+    double? Karbonhidrat100g, double? Yag100g, double? Lif100g);
+
+record AktiviteIstegiDto(int KullaniciId, DateTime Tarih, double? IcilenSuMl, int? SureDakika,
+    string? AktiviteKodu, int? AdimSayisi, string? EgzersizAdi);

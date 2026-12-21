@@ -3,5 +3,6 @@
   <ItemGroup>
     <Compile Include="../../VitaCoreAI.Shared/Services/AktiviteProfili.cs" Link="AktiviteProfili.cs" />
     <Compile Include="../../VitaCoreAI.Shared/Services/LifReferansi.cs" Link="LifReferansi.cs" />
+      <Compile Include="../../VitaCoreAI.Shared/Services/AktiviteHesaplayici.cs" Link="AktiviteHesaplayici.cs" />
   </ItemGroup>
 </Project>

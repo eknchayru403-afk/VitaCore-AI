@@ -16,3 +16,12 @@ Kontrol(LifReferansi.Bul("Haşlanmış Yumurta") == 0, "Bilinen sıfır");
 Kontrol(LifReferansi.Bul("Tanımsız tarif") == null, "Bilinmeyen, sıfır değil");
 try { AktiviteProfili.Enerji(16, 175, 75, "Erkek", 0, 0); throw new Exception("Yetişkin doğrulaması eksik"); }
 catch (ArgumentException) { Console.WriteLine("OK: Yetişkin doğrulama"); }
+
+// Sentetik yetişkin verileriyle aktivite yönteminin sınanması.
+var yavas = AktiviteHesaplayici.Bul("17152")!;
+var tempolu = AktiviteHesaplayici.Bul("17200")!;
+Kontrol(AktiviteHesaplayici.EnerjiTahmini(tempolu, 35, 75, 20) > AktiviteHesaplayici.EnerjiTahmini(yavas, 35, 75, 20), "Aktivite temposu farkli sonuc verir");
+Kontrol(AktiviteHesaplayici.EnerjiTahmini(yavas, 35, 75, 40) > AktiviteHesaplayici.EnerjiTahmini(yavas, 35, 75, 20), "Aktivite suresi hesaba katilir");
+Kontrol(AktiviteHesaplayici.EnerjiTahmini(AktiviteHesaplayici.Bul("diger")!, 35, 75, 20) == null, "Referanssiz aktivite icin tahmin yok");
+Kontrol(AktiviteHesaplayici.EnerjiTahmini(yavas, 70, 75, 20) == null, "Yas araligi disinda tahmin yok");
+Kontrol(AktiviteHesaplayici.Bul("bilinmeyen") == null, "Gecersiz aktivite kodu reddedilir");
