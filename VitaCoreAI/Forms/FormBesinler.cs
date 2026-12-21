@@ -3,6 +3,7 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using VitaCoreAI.Data;
 using VitaCoreAI.Entities;
@@ -119,8 +120,13 @@ namespace VitaCoreAI.Forms
             }
 
             if (!LifOku(out var lif)) return;
+            if (spnKalori.Value < 0 || spnProtein.Value < 0 || spnKarb.Value < 0 || spnYag.Value < 0 || spnProtein.Value + spnKarb.Value + spnYag.Value > 100)
+            { XtraMessageBox.Show("100 g için geçerli besin değerleri giriniz."); return; }
+            try
+            {
             using var db = new AppDbContext();
             var repo = new Repository<Besin>(db);
+            if (db.Besinler.Any(b => b.Ad.ToLower() == txtAd.Text.Trim().ToLower())) { XtraMessageBox.Show("Bu besin zaten mevcut."); return; }
             repo.Ekle(new Besin
             {
                 Ad = txtAd.Text.Trim(),
@@ -135,6 +141,7 @@ namespace VitaCoreAI.Forms
             txtAd.Text = "";
             ListeyiYenile();
             XtraMessageBox.Show("Besin kataloğa eklendi.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            } catch (Exception) { XtraMessageBox.Show("Besin kaydedilemedi. Veritabanını kontrol edin."); }
         }
 
         private bool LifOku(out double? lif)

@@ -10,6 +10,7 @@ using System.Windows.Forms;
 using VitaCoreAI.Data;
 using VitaCoreAI.Entities;
 using VitaCoreAI.Services;
+using VitaCoreAI.Shared.Services;
 
 namespace VitaCoreAI.Forms
 {
@@ -34,6 +35,8 @@ namespace VitaCoreAI.Forms
         private SpinEdit spnYas = new();
         private SpinEdit spnBoy = new();
         private SpinEdit spnKilo = new();
+        private ComboBoxEdit cmbHareket = new();
+        private ComboBoxEdit cmbSpor = new();
 
         private string _secilenHedef = "Kilo Koruma";
         private PanelControl pnlHedefVerme = new();
@@ -278,14 +281,15 @@ namespace VitaCoreAI.Forms
             lkpKayitliKullanicilar.Properties.Appearance.Font = new Font("Segoe UI", 10f);
             lkpKayitliKullanicilar.Properties.DisplayMember = "AdSoyad";
             lkpKayitliKullanicilar.Properties.ValueMember = "Id";
-            lkpKayitliKullanicilar.Properties.NullText = "🔎 Profil seçiniz...";
+            lkpKayitliKullanicilar.Properties.NullText = "Profil seçiniz...";
+            lkpKayitliKullanicilar.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
             lkpKayitliKullanicilar.Properties.ShowFooter = false;
             lkpKayitliKullanicilar.Properties.BestFitMode = BestFitMode.BestFitResizePopup;
             lkpKayitliKullanicilar.Properties.PopupFormMinSize = new Size(340, 140);
             lkpKayitliKullanicilar.Properties.Columns.Clear();
             lkpKayitliKullanicilar.Properties.Columns.Add(new LookUpColumnInfo("AdSoyad", "Ad Soyad", 150));
             lkpKayitliKullanicilar.Properties.Columns.Add(new LookUpColumnInfo("Hedef", "Hedef", 110));
-            lkpKayitliKullanicilar.Properties.Columns.Add(new LookUpColumnInfo("GunlukKaloriHedefi", "Kalori", 80));
+
             kartKayitli.Controls.Add(lkpKayitliKullanicilar);
 
             var btnGirisYap = new SimpleButton
@@ -313,6 +317,13 @@ namespace VitaCoreAI.Forms
                     KayitliKullanicilariYukle();
                     return;
                 }
+                if (!AktiviteProfili.Gecerli(SecilenKullanici.GunlukHareket, SecilenKullanici.EgzersizSikligi))
+                {
+                    XtraMessageBox.Show("Günlük enerji tahmini için hareket ve egzersiz bilgilerinizi tamamlayın.", "Profil güncelleme");
+                    using var profil = new FormProfil(id);
+                    if (profil.ShowDialog(this) != DialogResult.OK) { SecilenKullanici = null; return; }
+                    db.Entry(SecilenKullanici).Reload();
+                }
                 DialogResult = DialogResult.OK;
                 Close();
             };
@@ -331,7 +342,7 @@ namespace VitaCoreAI.Forms
             });
             kartYeni.Controls.Add(new LabelControl
             {
-                Text = "Boy, kilo, yaş ve hedeflerinizi girin;\nyapay zeka günlük kalori, protein,\nkarbonhidrat, yağ, lif ve su ihtiyacınızı\nsize özel hesaplasın! 🥗💧",
+                Text = "Boy, kilo, yaş ve hareket düzeyinizi girin.\nTahmini günlük enerji ihtiyacınızı\nve beslenme referanslarını görün.",
                 Location = new Point(25, 66),
                 Appearance = { Font = new Font("Segoe UI", 9.5f), ForeColor = Color.FromArgb(100, 116, 139) }
             });
@@ -356,7 +367,7 @@ namespace VitaCoreAI.Forms
             using var db = new AppDbContext();
             var liste = db.Kullanicilar.OrderByDescending(k => k.Id).ToList();
             lkpKayitliKullanicilar.Properties.DataSource = liste;
-            lkpKayitliKullanicilar.EditValue = liste.Any() ? (object)liste.First().Id : null;
+            lkpKayitliKullanicilar.EditValue = null;
         }
 
         // 3. SAYFA: FİZİKSEL BİLGİLER
@@ -379,7 +390,7 @@ namespace VitaCoreAI.Forms
             });
             kutu.Controls.Add(new LabelControl
             {
-                Text = "Metabolizma hızınızı bilimsel olarak hesaplayabilmemiz için bilgilerinizi girin",
+                Text = "Günlük hareket ve egzersiz dahil yetişkin profil bilgilerini girin",
                 AutoSizeMode = LabelAutoSizeMode.None,
                 Location = new Point(140, 70),
                 Size = new Size(600, 24),
@@ -401,10 +412,11 @@ namespace VitaCoreAI.Forms
             txtAdSoyad.Properties.NullValuePrompt = "Örn: Ayşe Yılmaz";
 
             cmbCinsiyet.Properties.Items.AddRange(new[] { "Kadın", "Erkek" });
+            cmbCinsiyet.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
             cmbCinsiyet.SelectedIndex = 0;
             FormSatiriEkle(formKart, "⚧️ Cinsiyet:", cmbCinsiyet, ref y);
 
-            spnYas.Properties.MinValue = 12; spnYas.Properties.MaxValue = 100; spnYas.Value = 21;
+            spnYas.Properties.MinValue = 18; spnYas.Properties.MaxValue = 100; spnYas.Value = 21;
             FormSatiriEkle(formKart, "🎂 Yaş:", spnYas, ref y);
 
             spnBoy.Properties.MinValue = 100; spnBoy.Properties.MaxValue = 230; spnBoy.Value = 168;
@@ -412,6 +424,16 @@ namespace VitaCoreAI.Forms
 
             spnKilo.Properties.MinValue = 30; spnKilo.Properties.MaxValue = 250; spnKilo.Value = 60;
             FormSatiriEkle(formKart, "⚖️ Kilo (kg):", spnKilo, ref y);
+            cmbHareket.Properties.Items.AddRange(AktiviteProfili.Gunluk);
+            cmbHareket.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+            cmbHareket.Properties.NullText = "Seçiniz";
+            cmbHareket.SelectedIndex = -1;
+            FormSatiriEkle(formKart, "Günlük hareket:", cmbHareket, ref y);
+            cmbSpor.Properties.Items.AddRange(AktiviteProfili.Spor);
+            cmbSpor.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+            cmbSpor.Properties.NullText = "Seçiniz";
+            cmbSpor.SelectedIndex = -1;
+            FormSatiriEkle(formKart, "Egzersiz sıklığı:", cmbSpor, ref y);
 
             var btnGeri = new SimpleButton
             {
@@ -439,8 +461,12 @@ namespace VitaCoreAI.Forms
                     XtraMessageBox.Show("Lütfen adınızı ve soyadınızı giriniz.", "Uyarı");
                     return;
                 }
-                HedefOnizlemeGuncelle();
-                navFrame.SelectedPage = pageHedef;
+                if (!AktiviteProfili.Gecerli(cmbHareket.SelectedIndex, cmbSpor.SelectedIndex))
+                {
+                    XtraMessageBox.Show("Günlük hareket ve egzersiz sıklığını seçiniz.", "Uyarı"); return;
+                }
+                try { HedefOnizlemeGuncelle(); navFrame.SelectedPage = pageHedef; }
+                catch (ArgumentException ex) { XtraMessageBox.Show(ex.Message, "Uyarı"); }
             };
             kutu.Controls.Add(btnIleri);
         }
@@ -457,7 +483,7 @@ namespace VitaCoreAI.Forms
             kontrol.Size = new Size(255, 32);
             kontrol.Properties.Appearance.Font = new Font("Segoe UI", 10f);
             parent.Controls.Add(kontrol);
-            y += 56;
+            y += 43;
         }
 
         // 4. SAYFA: RENKLİ HEDEF SEÇİMİ & KİŞİYE ÖZEL BESLENME PLANI
@@ -479,9 +505,9 @@ namespace VitaCoreAI.Forms
                 }
             });
 
-            pnlHedefVerme = HedefKartiOlustur("🔥 Kilo Vermek İstiyorum", "Yağ yakımı odaklı dengeli\nkalori açığı ve yüksek protein", "Kilo Verme", 75, Color.FromArgb(244, 63, 94));
-            pnlHedefKoruma = HedefKartiOlustur("⚖️ Kilomu Korumak İstiyorum", "Mevcut formunuzu koruyan\ndengeli makro dağılımı", "Kilo Koruma", 325, Color.FromArgb(14, 165, 233));
-            pnlHedefAlma = HedefKartiOlustur("💪 Kilo / Kas Almak İstiyorum", "Sağlıklı hacim kazanımı için\nkalori fazlası ve yüksek protein", "Kilo Alma", 575, Color.FromArgb(16, 185, 129));
+            pnlHedefVerme = HedefKartiOlustur("🔥 Kilo Vermek İstiyorum", "Kişisel niyet kaydı;\nuzmanla planlanabilir", "Kilo Verme", 75, Color.FromArgb(244, 63, 94));
+            pnlHedefKoruma = HedefKartiOlustur("⚖️ Kilomu Korumak İstiyorum", "Bakım enerjisi tahmini\nve beslenme kaydı", "Kilo Koruma", 325, Color.FromArgb(14, 165, 233));
+            pnlHedefAlma = HedefKartiOlustur("💪 Kilo / Kas Almak İstiyorum", "Kişisel niyet kaydı;\nuzmanla planlanabilir", "Kilo Alma", 575, Color.FromArgb(16, 185, 129));
 
             kutu.Controls.AddRange(new Control[] { pnlHedefVerme, pnlHedefKoruma, pnlHedefAlma });
 
@@ -491,7 +517,7 @@ namespace VitaCoreAI.Forms
 
             sonucKart.Controls.Add(new LabelControl
             {
-                Text = "📊 Sizin İçin Kişiselleştirilmiş Günlük Beslenme ve Su İhtiyaçlarınız:",
+                Text = "Tahmini günlük referanslar (tıbbi öneri değildir)",
                 Location = new Point(24, 16),
                 Appearance = { Font = new Font("Segoe UI", 11.2f, FontStyle.Bold), ForeColor = Color.FromArgb(79, 70, 229) }
             });
@@ -570,14 +596,16 @@ namespace VitaCoreAI.Forms
                 Cinsiyet = cmbCinsiyet.Text,
                 BoyCm = (double)spnBoy.Value,
                 KiloKg = (double)spnKilo.Value,
-                Hedef = _secilenHedef
+                Hedef = _secilenHedef,
+                GunlukHareket = cmbHareket.SelectedIndex,
+                EgzersizSikligi = cmbSpor.SelectedIndex
             };
             _analizServisi.TumHedefleriHesaplaVeAta(gecici);
 
             lblHesapOzet.Text =
-                $"🔥 Günlük Kalori :  {gecici.GunlukKaloriHedefi} kcal        ⚖️ Vücut Kitle İndeksi (BMI) :  {gecici.BmiHesapla()}        💧 Günlük Su :  {gecici.GunlukSuHedefiMl} ml\n\n" +
+                $"Tahmini bakım enerjisi :  {gecici.GunlukKaloriHedefi} kcal        ⚖️ Vücut Kitle İndeksi (BMI) :  {gecici.BmiHesapla()}        💧 Günlük Su :  {gecici.GunlukSuHedefiMl} ml\n\n" +
                 $"🥩 Protein :  {gecici.GunlukProteinHedefi} g        🌾 Karbonhidrat :  {gecici.GunlukKarbonhidratHedefi} g        🥑 Yağ :  {gecici.GunlukYagHedefi} g\n\n" +
-                $"🌿 Günlük Lif İhtiyacı :  {gecici.GunlukLifHedefi} g";
+                $"Lif: {gecici.GunlukLifHedefi} g • Aktivite katsayısı: {AktiviteProfili.Katsayi(gecici.GunlukHareket, gecici.EgzersizSikligi):0.0}";
         }
 
         private void BtnTamamla_Click(object? sender, EventArgs e)
@@ -591,7 +619,9 @@ namespace VitaCoreAI.Forms
                     Cinsiyet = cmbCinsiyet.Text,
                     BoyCm = (double)spnBoy.Value,
                     KiloKg = (double)spnKilo.Value,
-                    Hedef = _secilenHedef
+                    Hedef = _secilenHedef,
+                GunlukHareket = cmbHareket.SelectedIndex,
+                EgzersizSikligi = cmbSpor.SelectedIndex
                 };
                 _analizServisi.TumHedefleriHesaplaVeAta(yeniKullanici);
 

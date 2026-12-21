@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace VitaCoreAI.Entities
@@ -12,6 +12,8 @@ namespace VitaCoreAI.Entities
         public int Yas { get; set; }
         public string Cinsiyet { get; set; } = "Kadın";
         public string Hedef { get; set; } = "Kilo Koruma";
+        public int? GunlukHareket { get; set; }
+        public int? EgzersizSikligi { get; set; }
 
         public double BoyCm
         {

@@ -17,4 +17,8 @@
     <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.14.0.20261127" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../VitaCoreAI.Shared/Services/AktiviteProfili.cs" Link="Services/AktiviteProfili.cs" />
+    <Compile Include="../VitaCoreAI.Shared/Services/LifReferansi.cs" Link="Services/LifReferansi.cs" />
+  </ItemGroup>
 </Project>

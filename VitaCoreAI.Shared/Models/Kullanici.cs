@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace VitaCoreAI.Shared.Models
 {
@@ -10,6 +10,8 @@ namespace VitaCoreAI.Shared.Models
         public double BoyCm { get; set; } = 168;
         public double KiloKg { get; set; } = 60;
         public string Hedef { get; set; } = "Kilo Koruma";
+        public int? GunlukHareket { get; set; }
+        public int? EgzersizSikligi { get; set; }
 
         public double GunlukKaloriHedefi { get; set; } = 2000;
         public double GunlukProteinHedefi { get; set; } = 120;

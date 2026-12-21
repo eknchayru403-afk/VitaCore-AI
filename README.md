@@ -20,3 +20,11 @@ API kataloğu mevcut masaüstü besin listesinden genişletildi. Değerler mevcu
 
 ## Masaüstü profil kalıcılığı
 Veritabanı artık `%LOCALAPPDATA%\VitaCoreAI\vitacore.db` konumundadır. İlk açılışta hedef yoksa aynı çalıştırma klasöründeki eski SQLite dosyası backup API ile aktarılır. Başka klasördeki eski kayıtları geri almak için tüm uygulamaları kapatın, eski `bin/Debug/net8.0-windows` klasöründeki veritabanını ve varsa `-wal`, `-shm` dosyalarını birlikte yedekleyin. Hedef veritabanı henüz yoksa eski dosyaları yeni çalıştırma klasörüne yerleştirip uygulamayı başlatın. Hedef zaten varsa üzerine yazmayın; iki veritabanı otomatik birleştirilmez. Windows üzerinde derleme ve yeniden açılış testi gereklidir.
+
+## Son güncelleme
+- Girişte profil seçimi boş başlar. Eski kayıtlar hareket/egzersiz bilgisi yoksa bir defa tamamlanır.
+- Aktivite düzeyine göre eğitim amaçlı bakım enerjisi tahmini; kilo değiştirme hedefi otomatik kalori kısıtlamasına dönüşmez.
+- Referans lif değerleri yalnızca eksik alanlara uygulanır. Bilinmeyen tarifler NULL kalır.
+- Seçili öğün düzenleme, doğrulama ve AI metin kaydı için onay; masaüstü AI kayıt işlemi tek transaction.
+- `docs/FOY-UYGUNLUK.md`, `docs/RAPOR-TASLAGI.md`, `docs/VERI-KAYNAKLARI.md`, `docs/TEST-VE-DEMO.md` teslim hazırlığı içindir. Rapor gerçek okul numarası, repo URL ve güncel ekran görüntüleri ile tamamlanır.
+- Güncellemeden önce Windows uygulamasını kapat ve %LOCALAPPDATA%\VitaCoreAI klasörünü yedekle. Yeni sürümü açtığında kolonlar mevcut kayıtları silmeden eklenir.

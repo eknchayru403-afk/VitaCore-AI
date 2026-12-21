@@ -177,10 +177,9 @@ Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
             double alinanKalori = gunlukOgunler.Sum(o => o.ToplamKalori);
 
             string prompt = $@"
-Sen uzman, motive edici ve bilimsel konuşan bir Türk diyetisyensin. Aşağıdaki kullanıcı verilerine göre kısa, maddeli ve uygulanabilir bir günlük değerlendirme yap (en fazla 180 kelime):
+Sen genel beslenme eğitimi sunan bir asistansın. Tanı, diyet reçetesi, kalori kısıtlama, telafi egzersizi veya kilo değiştirme önerisi verme. Aşağıdaki kullanıcı verilerine göre kısa, maddeli ve uygulanabilir bir günlük değerlendirme yap (en fazla 180 kelime):
 
-Kullanıcı: {kullanici.AdSoyad}, {kullanici.Yas} yaş, {kullanici.BoyCm} cm, {kullanici.KiloKg} kg (BMI: {kullanici.BmiHesapla()})
-Hedef: {kullanici.Hedef}
+Yetişkin kullanıcı (kimlik verisi gönderilmez).
 Günlük Kalori Hedefi: {kullanici.GunlukKaloriHedefi} kcal | Bugün Alınan: {alinanKalori} kcal
 Günlük Su Hedefi: {kullanici.GunlukSuHedefiMl} ml | Bugün İçilen: {toplamSuMl} ml
 
@@ -198,9 +197,9 @@ Lütfen:
         {
             string prompt = $@"
 Elimdeki malzemeler: {malzemeler}
-Kalan kalori hakkım: yaklaşık {kalanKalori} kcal.
+Kalori sınırı uygulama; dengeli ve çeşitli yemek öner.
 
-Bu malzemeleri kullanarak kalan kalori hedefime uygun, pratik ve sağlıklı 1 yemek tarifi öner. Malzeme ölçülerini, yaklaşık kalorisini ve kısa hazırlanışını maddeler halinde yaz.";
+Bu malzemeleri kullanarak pratik ve dengeli 1 yemek tarifi öner. Malzeme ölçülerini, yaklaşık kalorisini ve kısa hazırlanışını maddeler halinde yaz.";
 
             return await MetinIstegiGonderAsync(prompt, jsonModu: false);
         }

@@ -11,44 +11,13 @@ namespace VitaCoreAI.Services
     {
         public void TumHedefleriHesaplaVeAta(Kullanici k)
         {
-            // 1. Bazal Metabolizma Hızı (Mifflin-St Jeor) ve Günlük Kalori Hedefi
-            double bmr = (10 * k.KiloKg) + (6.25 * k.BoyCm) - (5 * k.Yas);
-            bmr += (k.Cinsiyet == "Erkek") ? 5 : -161;
-            double gunlukIhtiyac = bmr * 1.375;
-
-            k.GunlukKaloriHedefi = k.Hedef switch
-            {
-                "Kilo Verme" => Math.Round(gunlukIhtiyac - 400, 0),
-                "Kilo Alma" => Math.Round(gunlukIhtiyac + 400, 0),
-                _ => Math.Round(gunlukIhtiyac, 0)
-            };
-
-            // 2. Kişiye Özel Protein İhtiyacı (g) -> 1g Protein = 4 kcal
-            double proteinCarpani = k.Hedef switch
-            {
-                "Kilo Verme" => 1.8,
-                "Kilo Alma" => 2.0,
-                _ => 1.5
-            };
-            k.GunlukProteinHedefi = Math.Round(k.KiloKg * proteinCarpani, 0);
-            double proteinKalori = k.GunlukProteinHedefi * 4.0;
-
-            // 3. Kişiye Özel Yağ İhtiyacı (g) -> 1g Yağ = 9 kcal
-            double yagOrani = (k.Hedef == "Kilo Verme") ? 0.25 : 0.28;
-            double yagKalori = k.GunlukKaloriHedefi * yagOrani;
-            k.GunlukYagHedefi = Math.Round(yagKalori / 9.0, 0);
-
-            // 4. Kişiye Özel Karbonhidrat İhtiyacı (g) -> Kalan kaloriden hesaplanır (1g Karb = 4 kcal)
-            double kalanKarbKalori = Math.Max(200, k.GunlukKaloriHedefi - (proteinKalori + yagKalori));
-            k.GunlukKarbonhidratHedefi = Math.Round(kalanKarbKalori / 4.0, 0);
-
-            // 5. Kişiye Özel Lif İhtiyacı (g) -> Her 1000 kcal başına 14g
-            k.GunlukLifHedefi = Math.Round((k.GunlukKaloriHedefi / 1000.0) * 14.0, 0);
-
-            // 6. Kişiye Özel Su İhtiyacı (ml) -> Kilo başına 35 ml
-            double temelSu = k.KiloKg * 35.0;
-            if (k.Hedef != "Kilo Koruma") temelSu += 250; // Yağ yakımı veya kas sentezi için ek hidrasyon
-            k.GunlukSuHedefiMl = Math.Round(temelSu / 50.0) * 50;
+            k.GunlukKaloriHedefi = VitaCoreAI.Shared.Services.AktiviteProfili.Enerji(k.Yas, k.BoyCm, k.KiloKg, k.Cinsiyet, k.GunlukHareket, k.EgzersizSikligi);
+            // Maintenance estimate only; weight-change intent is recorded, not a prescription.
+            k.GunlukProteinHedefi = Math.Round(k.GunlukKaloriHedefi * 0.20 / 4, 1);
+            k.GunlukKarbonhidratHedefi = Math.Round(k.GunlukKaloriHedefi * 0.50 / 4, 1);
+            k.GunlukYagHedefi = Math.Round(k.GunlukKaloriHedefi * 0.30 / 9, 1);
+            k.GunlukLifHedefi = Math.Round(k.GunlukKaloriHedefi / 1000 * 14, 1);
+            k.GunlukSuHedefiMl = Math.Round(k.KiloKg * 35 / 50) * 50;
         }
 
         public double HedefKaloriHesapla(Kullanici k)

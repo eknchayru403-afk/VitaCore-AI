@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using VitaCoreAI.Shared.Models;
 
@@ -13,6 +13,13 @@ namespace VitaCoreAI.Shared.DTOs
         public double Protein { get; set; }
         public double Karbonhidrat { get; set; }
         public double Yag { get; set; }
+        public double? Lif { get; set; }
+    }
+
+    public class AktiviteProfiliDto
+    {
+        public int? GunlukHareket { get; set; }
+        public int? EgzersizSikligi { get; set; }
     }
 
     public class GunlukOzetDto
@@ -23,6 +30,8 @@ namespace VitaCoreAI.Shared.DTOs
         public double ToplamProtein { get; set; }
         public double ToplamKarbonhidrat { get; set; }
         public double ToplamYag { get; set; }
+        public double ToplamLif { get; set; }
+        public int EksikLifKaydi { get; set; }
         public double IcilenSuMl { get; set; }
         public double YakilanKalori { get; set; }
         public List<OgunKaydi> Ogunler { get; set; } = new();

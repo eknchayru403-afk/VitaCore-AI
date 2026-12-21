@@ -20,6 +20,17 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApiDbContext>();
     db.Database.EnsureCreated();
+    var conn = db.Database.GetDbConnection();
+    await conn.OpenAsync();
+    try {
+        foreach (var (table, column, type) in new[] { ("Kullanicilar", "GunlukHareket", "INTEGER"), ("Kullanicilar", "EgzersizSikligi", "INTEGER"), ("Besinler", "Lif100g", "REAL") }) {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = $"PRAGMA table_info({table})";
+            bool exists = false;
+            using (var reader = await cmd.ExecuteReaderAsync()) while (await reader.ReadAsync()) if (reader.GetString(1) == column) exists = true;
+            if (!exists) { cmd.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {type} NULL"; await cmd.ExecuteNonQueryAsync(); }
+        }
+    } finally { await conn.CloseAsync(); }
     var katalog = new List<Besin> {
         new Besin { Ad = "Haşlanmış Yumurta", Kategori = "Kahvaltılık", Kalori100g = 155, Protein100g = 13.0, Karbonhidrat100g = 1.1, Yag100g = 11.0 },
         new Besin { Ad = "Omlet (Sade)", Kategori = "Kahvaltılık", Kalori100g = 154, Protein100g = 10.6, Karbonhidrat100g = 0.7, Yag100g = 11.7 },
@@ -59,7 +70,8 @@ using (var scope = app.Services.CreateScope())
         new Besin { Ad = "Avokado", Kategori = "Meyve", Kalori100g = 160, Protein100g = 2.0, Karbonhidrat100g = 8.5, Yag100g = 14.7 },
     };
     var adlar = (await db.Besinler.Select(b => b.Ad).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-    foreach (var b in katalog) if (adlar.Add(b.Ad)) db.Besinler.Add(b);
+    foreach (var b in katalog) if (adlar.Add(b.Ad)) { b.Lif100g = LifReferansi.Bul(b.Ad); db.Besinler.Add(b); }
+    foreach (var b in await db.Besinler.Where(b => b.Lif100g == null).ToListAsync()) b.Lif100g = LifReferansi.Bul(b.Ad);
     await db.SaveChangesAsync();
 }
 
@@ -77,8 +89,20 @@ app.MapGet("/api/kullanicilar", async (ApiDbContext db) => await db.Kullanicilar
 app.MapPost("/api/kullanicilar", async (Kullanici k, ApiDbContext db, BeslenmeHesaplayici hesaplayici) =>
 {
     if (string.IsNullOrWhiteSpace(k.AdSoyad) || k.Yas < 18 || k.Yas > 100 || k.BoyCm < 100 || k.BoyCm > 250 || k.KiloKg < 30 || k.KiloKg > 350) return Results.BadRequest("Geçersiz profil bilgileri.");
-    hesaplayici.TumHedefleriHesaplaVeAta(k);
+    if (!AktiviteProfili.Gecerli(k.GunlukHareket, k.EgzersizSikligi)) return Results.BadRequest("Aktivite bilgileri gerekli.");
+    try { hesaplayici.TumHedefleriHesaplaVeAta(k); } catch (ArgumentException ex) { return Results.BadRequest(ex.Message); }
     db.Kullanicilar.Add(k);
+    await db.SaveChangesAsync();
+    return Results.Ok(k);
+});
+
+app.MapPut("/api/kullanicilar/{id:int}/aktivite-profili", async (int id, AktiviteProfiliDto istek, ApiDbContext db, BeslenmeHesaplayici hesaplayici) =>
+{
+    var k = await db.Kullanicilar.FindAsync(id);
+    if (k == null) return Results.NotFound();
+    if (!AktiviteProfili.Gecerli(istek.GunlukHareket, istek.EgzersizSikligi)) return Results.BadRequest("Aktivite bilgileri gerekli.");
+    k.GunlukHareket = istek.GunlukHareket; k.EgzersizSikligi = istek.EgzersizSikligi;
+    try { hesaplayici.TumHedefleriHesaplaVeAta(k); } catch (ArgumentException ex) { return Results.BadRequest(ex.Message); }
     await db.SaveChangesAsync();
     return Results.Ok(k);
 });
@@ -99,6 +123,7 @@ app.MapGet("/api/ozet/{kullaniciId:int}", async (int kullaniciId, DateTime? tari
         .Where(a => a.KullaniciId == kullaniciId && a.Tarih.Date == gun)
         .ToListAsync();
 
+    if (!AktiviteProfili.Gecerli(kullanici.GunlukHareket, kullanici.EgzersizSikligi)) { kullanici.GunlukKaloriHedefi = 0; kullanici.GunlukProteinHedefi = 0; kullanici.GunlukKarbonhidratHedefi = 0; kullanici.GunlukYagHedefi = 0; kullanici.GunlukLifHedefi = 0; }
     var ozet = new GunlukOzetDto
     {
         Kullanici = kullanici,
@@ -107,6 +132,8 @@ app.MapGet("/api/ozet/{kullaniciId:int}", async (int kullaniciId, DateTime? tari
         ToplamProtein = Math.Round(ogunler.Sum(o => (o.Besin?.Protein100g ?? 0) * o.Gramaj / 100.0), 1),
         ToplamKarbonhidrat = Math.Round(ogunler.Sum(o => (o.Besin?.Karbonhidrat100g ?? 0) * o.Gramaj / 100.0), 1),
         ToplamYag = Math.Round(ogunler.Sum(o => (o.Besin?.Yag100g ?? 0) * o.Gramaj / 100.0), 1),
+        ToplamLif = Math.Round(ogunler.Sum(o => (o.Besin?.Lif100g ?? 0) * o.Gramaj / 100.0), 1),
+        EksikLifKaydi = ogunler.Count(o => o.Besin?.Lif100g == null),
         IcilenSuMl = aktiviteler.Sum(a => a.IcilenSuMl),
         YakilanKalori = Math.Round(aktiviteler.Sum(a => a.YakilanKaloriHesapla()), 1),
         Ogunler = ogunler
@@ -151,6 +178,7 @@ app.MapPost("/api/aktivite", async (AktiviteVeSuKaydi kayit, ApiDbContext db) =>
 // 4. AI DOĞAL DİL ÖĞÜN ANALİZİ
 app.MapPost("/api/ai/metin-analiz", async (MetinAnalizIstegiDto istek, ApiDbContext db, GeminiApiServisi ai) =>
 {
+    if (!await db.Kullanicilar.AnyAsync(k => k.Id == istek.KullaniciId) || string.IsNullOrWhiteSpace(istek.Metin)) return Results.BadRequest("Geçersiz istek.");
     var sonuclar = await ai.MetindenOgunAyristirAsync(istek.Metin);
     await AiSonuclariniKaydet(db, istek.KullaniciId, istek.Tarih.Date, "AI Metin", sonuclar);
     return Results.Ok(sonuclar);
@@ -159,6 +187,7 @@ app.MapPost("/api/ai/metin-analiz", async (MetinAnalizIstegiDto istek, ApiDbCont
 // 5. AI VISION FOTOĞRAF / KAMERA ANALİZİ
 app.MapPost("/api/ai/gorsel-analiz", async (GorselAnalizIstegiDto istek, ApiDbContext db, GeminiApiServisi ai) =>
 {
+    if (!await db.Kullanicilar.AnyAsync(k => k.Id == istek.KullaniciId) || string.IsNullOrWhiteSpace(istek.Base64Gorsel)) return Results.BadRequest("Geçersiz istek.");
     var sonuclar = await ai.GorseldenOgunTaniAsync(istek.Base64Gorsel, istek.MimeType);
     await AiSonuclariniKaydet(db, istek.KullaniciId, istek.Tarih.Date, "AI Kamera", sonuclar);
     return Results.Ok(sonuclar);
@@ -167,7 +196,7 @@ app.MapPost("/api/ai/gorsel-analiz", async (GorselAnalizIstegiDto istek, ApiDbCo
 // 6. AI TARİF & DİYETİSYEN ÖNERİSİ
 app.MapPost("/api/ai/tarif", async (TarifIstegiDto istek, GeminiApiServisi ai) =>
 {
-    string prompt = $"Sen uzman bir Türk diyetisyensin. Kullanıcının kalan kalorisi: {istek.KalanKalori} kcal. Elindeki malzemeler: {istek.Malzemeler}. Bu malzemelerle kalan kalori sınırına uygun, pratik ve sağlıklı bir Türkçe yemek tarifi ve makro tahmini yaz.";
+    string prompt = $"Genel yemek tarifi asistanısın. Malzemeler: {istek.Malzemeler}. Kalori sınırı veya kilo değiştirme önerisi vermeden pratik bir tarif yaz.";
     string yanit = await ai.DiyetisyenVeTarifAnaliziAsync(prompt);
     return Results.Ok(new { yanit });
 });
@@ -189,7 +218,8 @@ static async Task AiSonuclariniKaydet(ApiDbContext db, int kullaniciId, DateTime
                 Kalori100g = Math.Round(item.Kalori * oran, 1),
                 Protein100g = Math.Round(item.Protein * oran, 1),
                 Karbonhidrat100g = Math.Round(item.Karbonhidrat * oran, 1),
-                Yag100g = Math.Round(item.Yag * oran, 1)
+                Yag100g = Math.Round(item.Yag * oran, 1),
+                Lif100g = LifReferansi.Bul(item.BesinAdi) ?? (item.Lif is double l && l >= 0 && l <= item.Gramaj ? Math.Round(l * oran, 1) : null)
             };
             db.Besinler.Add(besin);
             await db.SaveChangesAsync();
@@ -201,7 +231,7 @@ static async Task AiSonuclariniKaydet(ApiDbContext db, int kullaniciId, DateTime
             BesinId = besin.Id,
             OgunTipi = item.OgunTipi,
             Gramaj = item.Gramaj,
-            ToplamKalori = item.Kalori,
+            ToplamKalori = Math.Round(besin.Kalori100g * item.Gramaj / 100, 1),
             Tarih = tarih
         });
     }

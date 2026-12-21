@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
@@ -73,14 +73,14 @@ namespace VitaCoreAI.API.Services
 
         public async Task<List<AyristirilmisOgunDto>> MetindenOgunAyristirAsync(string cumle)
         {
-            string prompt = $"Aşağıdaki Türkçe beslenme cümlesindeki yiyecekleri ayrıştır ve SADECE JSON dizisi döndür. Alanlar: BesinAdi, OgunTipi (Sabah/Öğle/Akşam/Ara Öğün), Gramaj, Kalori, Protein, Karbonhidrat, Yag. Cümle: \"{cumle}\"";
+            string prompt = $"Aşağıdaki Türkçe beslenme cümlesindeki yiyecekleri ayrıştır ve SADECE JSON dizisi döndür. Alanlar: BesinAdi, OgunTipi (Sabah/Öğle/Akşam/Ara Öğün), Gramaj, Kalori, Protein, Karbonhidrat, Yag, Lif (bilinmiyorsa null). Cümle: \"{cumle}\"";
             var body = new { contents = new[] { new { parts = new object[] { new { text = prompt } } } } };
             return JsonAyristir(await IstekGonderAsync(body));
         }
 
         public async Task<List<AyristirilmisOgunDto>> GorseldenOgunTaniAsync(string base64, string mimeType)
         {
-            string prompt = "Bu fotoğraftaki tüm yiyecek ve içecekleri tespit et, porsiyon gramajlarını tahmin et ve SADECE JSON dizisi döndür. Alanlar: BesinAdi, OgunTipi (Sabah/Öğle/Akşam/Ara Öğün), Gramaj, Kalori, Protein, Karbonhidrat, Yag.";
+            string prompt = "Bu fotoğraftaki tüm yiyecek ve içecekleri tespit et, porsiyon gramajlarını tahmin et ve SADECE JSON dizisi döndür. Alanlar: BesinAdi, OgunTipi (Sabah/Öğle/Akşam/Ara Öğün), Gramaj, Kalori, Protein, Karbonhidrat, Yag, Lif (bilinmiyorsa null).";
             var body = new
             {
                 contents = new[]

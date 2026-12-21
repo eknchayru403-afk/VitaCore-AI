@@ -139,6 +139,7 @@ namespace VitaCoreAI
             {
                 if (!mevcutAdlar.Contains(b.Ad.ToLower()))
                 {
+                    b.Lif100g = VitaCoreAI.Shared.Services.LifReferansi.Bul(b.Ad);
                     db.Besinler.Add(b);
                     eklendi = true;
                 }
@@ -231,6 +232,7 @@ namespace VitaCoreAI
                 using var frm = new FormProfil(_aktifKullaniciId);
                 if (frm.ShowDialog() == DialogResult.OK) VerileriYenile(efektli: true);
             });
+            var itemDuzenle = MenuElemaniOlustur("Seçili Öğünü Düzenle", (s, e) => SeciliOgunuDuzenle());
             var itemExcel = MenuElemaniOlustur("📥  Excel Raporu Al (.xlsx)", (s, e) =>
             {
                 using var sfd = new SaveFileDialog { Filter = "Excel Dosyası (*.xlsx)|*.xlsx", FileName = $"VitaCore_Rapor_{dtSeciliTarih.DateTime:yyyyMMdd}.xlsx" };
@@ -241,7 +243,7 @@ namespace VitaCoreAI
                 }
             });
 
-            grupMenu.Elements.AddRange(new[] { itemDashboard, itemKamera, itemAiAsistan, itemBesinler, itemProfil, itemExcel });
+            grupMenu.Elements.AddRange(new[] { itemDashboard, itemKamera, itemAiAsistan, itemBesinler, itemProfil, itemDuzenle, itemExcel });
             solMenu.Elements.Add(grupMenu);
 
             // 2. ANA İÇERİK ALANI (AÇIK LAVANTA / BUZ MAVİSİ TONU)
@@ -464,6 +466,7 @@ namespace VitaCoreAI
             gridViewOgunler.OptionsView.EnableAppearanceEvenRow = true;
             gridViewOgunler.OptionsView.EnableAppearanceOddRow = true;
             gridViewOgunler.RowHeight = 35;
+            gridViewOgunler.DoubleClick += (s, e) => SeciliOgunuDuzenle();
             gridViewOgunler.Appearance.HeaderPanel.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             gridViewOgunler.Appearance.HeaderPanel.ForeColor = Color.FromArgb(19, 78, 74);
             gridViewOgunler.Appearance.OddRow.BackColor = Color.FromArgb(246, 248, 255);
@@ -478,7 +481,7 @@ namespace VitaCoreAI
             hedefPanel.ColumnCount = 1;
             hedefPanel.RowCount = 7;
             hedefPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-            hedefPanel.Controls.Add(new LabelControl { Text = "Günlük beslenme hedefleri", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 12, FontStyle.Bold) }, 0, 0);
+            hedefPanel.Controls.Add(new LabelControl { Text = "Günlük tahmini referans değerler", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 12, FontStyle.Bold) }, 0, 0);
             string[] adlar = { "Kalori", "Protein", "Karbonhidrat", "Yağ", "Lif", "Su" };
             for (int i = 0; i < adlar.Length; i++)
             {
@@ -585,7 +588,7 @@ namespace VitaCoreAI
                 double kalanKalori = kullanici.GunlukKaloriHedefi - makrolar.Kalori;
 
                 lblKaloriDeger.Text = $"{makrolar.Kalori} / {kullanici.GunlukKaloriHedefi} kcal";
-                lblKaloriAlt.Text = $"✨ Kalan: {kalanKalori} kcal | 🔥 Yakılan: {yakilanKalori} kcal";
+                lblKaloriAlt.Text = $"✨ Kalan: {kalanKalori} kcal | 🔥 Hareket tahmini: {yakilanKalori} kcal";
 
                 lblSuDeger.Text = $"{toplamSu} / {kullanici.GunlukSuHedefiMl} ml";
                 lblSuAlt.Text = $"💦 Kalan Su İhtiyacı: {Math.Max(0, kullanici.GunlukSuHedefiMl - toplamSu)} ml";
@@ -594,7 +597,7 @@ namespace VitaCoreAI
                 lblAktiviteAlt.Text = $"🥑 Yağ: {kullanici.GunlukYagHedefi}g | 🌾 Lif: {kullanici.GunlukLifHedefi}g";
 
                 lblBmiDeger.Text = $"{kullanici.BmiHesapla()} BMI";
-                lblBmiAlt.Text = $"👤 {kullanici.AdSoyad} ({kullanici.Hedef})";
+                lblBmiAlt.Text = $"👤 {kullanici.AdSoyad} | Aktivite: {VitaCoreAI.Shared.Services.AktiviteProfili.Katsayi(kullanici.GunlukHareket, kullanici.EgzersizSikligi):0.0}";
 
                 gridOgunler.DataSource = ogunler.Select(o => new
                 {
@@ -682,10 +685,12 @@ namespace VitaCoreAI
         {
             var idObj = gridViewOgunler.GetFocusedRowCellValue("Id");
             if (idObj == null) return;
+            if (XtraMessageBox.Show("Seçili öğün silinsin mi?", "Onay", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
 
             int id = Convert.ToInt32(idObj);
             using var db = new AppDbContext();
             var repo = new Repository<OgunKaydi>(db);
+            if (!db.OgunKayitlari.Any(o => o.Id == id && o.KullaniciId == _aktifKullaniciId)) return;
             repo.Sil(id);
             VerileriYenile(efektli: true);
         }
@@ -724,46 +729,73 @@ namespace VitaCoreAI
             XtraMessageBox.Show("Egzersiz kaydı başarıyla eklendi! 🏃‍♀️🔥", "Harika!", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
+        private void AiOgunleriKaydet(List<AyristirilmisOgunDto> liste, string kategori, DateTime tarih)
+        {
+            if (liste.Any(x => string.IsNullOrWhiteSpace(x.BesinAdi) || !double.IsFinite(x.Gramaj) || x.Gramaj <= 0 || x.Gramaj > 5000 ||
+                new[] { x.Kalori, x.Protein, x.Karbonhidrat, x.Yag }.Any(v => !double.IsFinite(v) || v < 0)))
+                throw new ArgumentException("AI geçersiz besin veya porsiyon döndürdü. Lütfen manuel kayıt yapınız.");
+            using var db = new AppDbContext();
+            using var tx = db.Database.BeginTransaction();
+            foreach (var item in liste)
+            {
+                string ad = item.BesinAdi.Trim();
+                var besin = db.Besinler.FirstOrDefault(b => b.Ad.ToLower() == ad.ToLower());
+                double oran = 100 / item.Gramaj;
+                double? lif = item.Lif is double l && double.IsFinite(l) && l >= 0 && l <= item.Gramaj ? Math.Round(l * oran, 1) : null;
+                if (besin == null)
+                {
+                    if (item.Protein + item.Karbonhidrat + item.Yag > item.Gramaj * 1.05 || item.Kalori * oran > 1000)
+                        throw new ArgumentException("AI besin değerleri tutarsız; kayıt yapılmadı.");
+                    besin = new Besin { Ad = ad, Kategori = kategori, Kalori100g = Math.Round(item.Kalori * oran, 1),
+                        Protein100g = Math.Round(item.Protein * oran, 1), Karbonhidrat100g = Math.Round(item.Karbonhidrat * oran, 1),
+                        Yag100g = Math.Round(item.Yag * oran, 1), Lif100g = VitaCoreAI.Shared.Services.LifReferansi.Bul(ad) ?? lif };
+                    db.Besinler.Add(besin); db.SaveChanges();
+                }
+                // Existing catalog values take precedence, avoiding conflicting kcal/macro totals.
+                db.OgunKayitlari.Add(new OgunKaydi { KullaniciId = _aktifKullaniciId, BesinId = besin.Id,
+                    OgunTipi = new[] {"Sabah","Öğle","Akşam","Ara Öğün"}.Contains(item.OgunTipi) ? item.OgunTipi : "Ara Öğün",
+                    Gramaj = item.Gramaj, Tarih = tarih, ToplamKalori = Math.Round(besin.Kalori100g * item.Gramaj / 100, 1) });
+            }
+            db.SaveChanges(); tx.Commit();
+        }
+
+        private void SeciliOgunuDuzenle()
+        {
+            var idObj = gridViewOgunler.GetFocusedRowCellValue("Id");
+            if (idObj == null) { XtraMessageBox.Show("Önce bir öğün seçiniz."); return; }
+            try
+            {
+                int id = Convert.ToInt32(idObj);
+                using var db = new AppDbContext();
+                var kayit = db.OgunKayitlari.FirstOrDefault(o => o.Id == id && o.KullaniciId == _aktifKullaniciId);
+                if (kayit == null) return;
+                var besin = db.Besinler.Find(kayit.BesinId);
+                if (besin == null) return;
+                using var dialog = new XtraForm { Text = "Öğün düzenle: " + besin.Ad, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(360, 210) };
+                var miktar = new SpinEdit { Location = new Point(22, 42), Width = 310 };
+                miktar.Properties.MinValue = 1; miktar.Properties.MaxValue = 5000; miktar.Value = (decimal)kayit.Gramaj;
+                var tip = new ComboBoxEdit { Location = new Point(22, 103), Width = 310 };
+                tip.Properties.Items.AddRange(new[] {"Sabah","Öğle","Akşam","Ara Öğün"}); tip.Properties.TextEditStyle = TextEditStyles.DisableTextEditor; tip.Text = kayit.OgunTipi;
+                var kaydet = new SimpleButton { Text = "Kaydet", Location = new Point(22, 155), Width = 310, Height = 35, DialogResult = DialogResult.OK };
+                dialog.Controls.AddRange(new Control[] { new LabelControl { Text = "Gramaj (g)", Location = new Point(22, 17) }, miktar, new LabelControl { Text = "Öğün tipi", Location = new Point(22, 80) }, tip, kaydet });
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                kayit.Gramaj = (double)miktar.Value; kayit.OgunTipi = tip.Text;
+                kayit.ToplamKalori = Math.Round(besin.Kalori100g * kayit.Gramaj / 100, 1);
+                db.SaveChanges(); VerileriYenile();
+            }
+            catch (Exception ex) { XtraMessageBox.Show(ex.Message, "Öğün düzenlenemedi"); }
+        }
+
         private void KameraAnalizAc()
         {
             using var frm = new FormKameraAnaliz();
             if (frm.ShowDialog() == DialogResult.OK && frm.TespitEdilenOgunler.Any())
             {
-                using var db = new AppDbContext();
-                var kullanici = AktifKullaniciyiGetir(db);
-
-                foreach (var item in frm.TespitEdilenOgunler)
+                try
                 {
-                    var mevcutBesin = db.Besinler.FirstOrDefault(b => b.Ad.ToLower() == item.BesinAdi.ToLower());
-                    if (mevcutBesin == null)
-                    {
-                        double oran = item.Gramaj > 0 ? (100.0 / item.Gramaj) : 1.0;
-                        mevcutBesin = new Besin
-                        {
-                            Ad = item.BesinAdi,
-                            Kategori = "AI Kamera",
-                            Kalori100g = Math.Round(item.Kalori * oran, 1),
-                            Protein100g = Math.Round(item.Protein * oran, 1),
-                            Karbonhidrat100g = Math.Round(item.Karbonhidrat * oran, 1),
-                            Yag100g = Math.Round(item.Yag * oran, 1),
-                            Lif100g = item.Lif is double lif && item.Gramaj > 0 && lif >= 0 && lif <= item.Gramaj ? Math.Round(lif * oran, 1) : null
-                        };
-                        db.Besinler.Add(mevcutBesin);
-                        db.SaveChanges();
-                    }
-
-                    db.OgunKayitlari.Add(new OgunKaydi
-                    {
-                        KullaniciId = kullanici.Id,
-                        BesinId = mevcutBesin.Id,
-                        OgunTipi = item.OgunTipi,
-                        Gramaj = item.Gramaj,
-                        ToplamKalori = item.Kalori,
-                        Tarih = dtSeciliTarih.DateTime.Date
-                    });
+                    AiOgunleriKaydet(frm.TespitEdilenOgunler, "AI Kamera", dtSeciliTarih.DateTime.Date);
                 }
-
-                db.SaveChanges();
+                catch (Exception ex) { XtraMessageBox.Show(ex.Message, "Kayıt hatası"); return; }
                 BesinListesiniDoldur();
                 VerileriYenile(efektli: true);
                 XtraMessageBox.Show($"{frm.TespitEdilenOgunler.Count} adet besin kameradan tanınıp öğünlerinize eklendi! 📸✨",
@@ -784,6 +816,7 @@ namespace VitaCoreAI
                 btnAiOgunEkle.Enabled = false;
                 btnAiOgunEkle.Text = "⏳ AI Analiz Ediyor...";
 
+                DateTime tarih = dtSeciliTarih.DateTime.Date;
                 List<AyristirilmisOgunDto> sonuclar = await _aiServisi.DogalDildenOgunAyristirAsync(txtAiOgun.Text.Trim());
 
                 if (!sonuclar.Any())
@@ -792,41 +825,9 @@ namespace VitaCoreAI
                     return;
                 }
 
-                using var db = new AppDbContext();
-                var kullanici = AktifKullaniciyiGetir(db);
-
-                foreach (var item in sonuclar)
-                {
-                    var mevcutBesin = db.Besinler.FirstOrDefault(b => b.Ad.ToLower() == item.BesinAdi.ToLower());
-                    if (mevcutBesin == null)
-                    {
-                        double oran = item.Gramaj > 0 ? (100.0 / item.Gramaj) : 1.0;
-                        mevcutBesin = new Besin
-                        {
-                            Ad = item.BesinAdi,
-                            Kategori = "AI Eklenen",
-                            Kalori100g = Math.Round(item.Kalori * oran, 1),
-                            Protein100g = Math.Round(item.Protein * oran, 1),
-                            Karbonhidrat100g = Math.Round(item.Karbonhidrat * oran, 1),
-                            Yag100g = Math.Round(item.Yag * oran, 1),
-                            Lif100g = item.Lif is double lif && item.Gramaj > 0 && lif >= 0 && lif <= item.Gramaj ? Math.Round(lif * oran, 1) : null
-                        };
-                        db.Besinler.Add(mevcutBesin);
-                        db.SaveChanges();
-                    }
-
-                    db.OgunKayitlari.Add(new OgunKaydi
-                    {
-                        KullaniciId = kullanici.Id,
-                        BesinId = mevcutBesin.Id,
-                        OgunTipi = item.OgunTipi,
-                        Gramaj = item.Gramaj,
-                        ToplamKalori = item.Kalori,
-                        Tarih = dtSeciliTarih.DateTime.Date
-                    });
-                }
-
-                db.SaveChanges();
+                string onizleme = string.Join("\n", sonuclar.Select(x => $"{x.BesinAdi}: {x.Gramaj:0.#} g (tahmini)"));
+                if (XtraMessageBox.Show(onizleme + "\n\nBu tahmini kayıtlar eklensin mi?", "AI sonuç onayı", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                AiOgunleriKaydet(sonuclar, "AI Eklenen", tarih);
                 txtAiOgun.Text = "";
                 BesinListesiniDoldur();
                 VerileriYenile(efektli: true);

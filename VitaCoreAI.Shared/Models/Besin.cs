@@ -1,4 +1,4 @@
-﻿namespace VitaCoreAI.Shared.Models
+namespace VitaCoreAI.Shared.Models
 {
     public class Besin : TemelVarlik
     {
@@ -8,5 +8,6 @@
         public double Protein100g { get; set; }
         public double Karbonhidrat100g { get; set; }
         public double Yag100g { get; set; }
+        public double? Lif100g { get; set; }
     }
 }
