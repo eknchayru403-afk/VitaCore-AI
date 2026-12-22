@@ -1,30 +1,88 @@
-# VitaCore AI
-C# / DevExpress Windows Forms beslenme ve yaşam takibi. ASP.NET Core API ve mobil uyumlu web demo eklenmiştir.
+﻿# VitaCore AI
 
-## Çalıştırma
-- Visual Studio 2026, .NET 8 Windows Desktop ve .NET 10 SDK, lisanslı veya deneme DevExpress 26.1.7 paket erişimi gerekir.
-- `VitaCoreAI/VitaCoreAI.sln` açın, NuGet restore yapın, masaüstü projesini başlangıç projesi seçin.
-- Gemini için `GEMINI_API_KEY` ortam değişkenini kendi anahtarınızla ayarlayın; repoya koymayın. Model erişimini ayrıca doğrulayın.
-- Web demo: `dotnet run --project VitaCoreAI.API --no-launch-profile --urls http://localhost:5080` ve tarayıcıda `http://localhost:5080`.
-- Web demo kimlik doğrulaması içermez; yalnızca localhost ve sentetik profil verileriyle kullanın. İnternete açmayın. Masaüstü ve API ayrı SQLite dosyaları kullanır, senkronizasyon henüz yoktur.
+Fırat Üniversitesi · Nesne Tabanlı Programlama dönem projesi  
+Geliştiren: Hayrunnisa Ekinci (240541043)
 
-## Mimari ve OOP
-Entities/Models: TemelVarlik kalıtımı; IRepository<T> ve Repository<T>: generic veri erişimi; IYapayZekaServisi: servis soyutlaması; Forms: arayüz; Services: iş mantığı. Kullanıcı–öğün, besin–öğün, kullanıcı–aktivite ilişkileri.
+VitaCore AI, C# / DevExpress Windows Forms ile geliştirilen yerel bir beslenme ve yaşam takip uygulamasıdır. SQLite veritabanı, OOP tabanlı veri erişimi ve Gemini API entegrasyonu içerir. Ek olarak ASP.NET Core API üzerinde mobil ekranlara uyumlu yerel web paneli bulunmaktadır.
 
-## Doğrulama listesi
-Windows üzerinde derleme; profil oluşturma; besin ekle/listele/güncelle/sil; CSV dışa aktar; öğün/su/aktivite; Gemini metin ve kamera; web demo ve mobil ekran boyutu. Mevcut DB dosyalarını yedekleyin: EnsureCreated şema göçü yapmaz. API ilişkileri için yeni demo DB kullanın.
+> Eğitim amaçlı yerel demo: yalnızca kurgusal yetişkin profilleri kullanın. Besin/aktivite sonuçları ve AI çıktıları tahmindir, klinik ölçüm veya kişisel diyet reçetesi değildir. Web panelinde kimlik doğrulaması yoktur; internete açılmamalıdır. Masaüstü ve web kendi veritabanlarını kullanır, senkronizasyon yoktur.
 
-## Veri ve teslim
-API kataloğu mevcut masaüstü besin listesinden genişletildi. Değerler mevcut projeden alınmış yaklaşık değerlerdir, bağımsız doğrulanmadı. Gerçek sağlık verisi kullanmayın. Git geçmişinizi kendi mevcut deponuzda koruyun; bu ZIP .git içermez. Yapay zekâ kod desteğini raporda belirtin. Rapor, gerçek ekran görüntüleri, repo bağlantısı ve canlı demo öğrenci tarafından tamamlanmalıdır.
+## Özellikler
+
+- Açık profil seçimi, profil oluşturma/güncelleme, tarih bazlı veri ayrımı.
+- Besin kataloğunda ekleme, listeleme, filtreleme, güncelleme ve silme (CRUD).
+- Öğün kaydı ekleme, düzenleme, silme; kayıt anındaki besin değerleri korunur.
+- Makro ve lif özetleri, bilinmeyen lif alanının bilinmeyen olarak gösterilmesi.
+- Su kaydı, günlük adım toplamı ve egzersiz türü, tempo, süre bilgisi. Referanslı egzersizlerde yaklaşık brüt enerji; tek başına adım sayısından enerji tahmini yapılmaz.
+- Gemini ile metin ve yemek fotoğrafı analizi, kayıt öncesi kullanıcı onayı, malzemelerle tarif önerisi.
+- Masaüstünde günlük öğün XLSX dışa aktarımı, katalog CSV dışa aktarımı; PDF öğün raporu oluşturma ve açma işlemleri Windows üzerinde doğrulanmıştır.
+- Yerel web panelinde ayrı profil ve besin kayıtları, AI önizlemesi/onayı; internet üzerinden dağıtım veya native mobil uygulama değildir.
+
+## Gereksinimler
+
+- Windows, Visual Studio 2026 ve .NET Desktop Development.
+- .NET 8 Windows Desktop hedefi ve .NET 10 SDK (API ve paylaşılan proje).
+- DevExpress 26.1.7 paket erişimi (öğrencinin yerel geliştirme/demoda kullandığı değerlendirme sürümü veya uygun lisans).
+- Gemini özellikleri için geçerli API anahtarı ve internet bağlantısı.
+
+Deneme sürümünün lisans uyarıları gizlenmez. Yeniden dağıtılabilir setup.exe doğrulanmamıştır; değerlendirmeye özel kütüphanelerin yeniden dağıtımı için lisans koşulları gözetilmelidir.
+
+## Kurulum ve çalıştırma
+
+GitHub'daki kaynak kodu kendi bilgisayarınıza klonlayın veya erişim verilen depoyu açın.
+Visual Studio üzerinden `VitaCoreAI/VitaCoreAI.sln` çözümünü açın; NuGet restore ve Build yapın. Masaüstü için `VitaCoreAI` projesini startup project seçin.
+
+Proje kök dizininde PowerShell ile:
+
+```powershell
+dotnet build .\VitaCoreAI\VitaCoreAI.sln
+dotnet run --project .\tests\VitaCoreAI.CoreTests
+dotnet run --project .\VitaCoreAI\VitaCoreAI.csproj
+```
+
+Gemini servisi `GEMINI_API_KEY` ortam değişkeninden anahtarı okur; anahtarı koda, README'ye, ekran görüntülerine veya GitHub'a yazmayın. İsteğe bağlı `GEMINI_MODEL` ortam değişkeni sağlayıcı erişimiyle uyumlu model seçmek için kullanılabilir.
+
+Web sürümü için ayrı bir PowerShell penceresinde:
+
+```powershell
+dotnet run --project .\VitaCoreAI.API\VitaCoreAI.API.csproj --no-launch-profile --urls http://localhost:5131
+```
+
+Tarayıcıda http://localhost:5131 adresini açın. Çalıştırma sırasında ilgili terminal açık kalmalıdır. Her iki uygulama da aynı anda yerel olarak kullanılabilir; kayıtlar otomatik olarak eşitlenmez.
+
+## Mimari
+
+| Proje / katman | Görev |
+|---|---|
+| `VitaCoreAI` – Forms / Form1 | Windows Forms ve DevExpress arayüzü |
+| Entities | Alan nesneleri ve ortak hesaplama sözleşmeleri |
+| Data | AppDbContext, Repository ve SQLite erişimi |
+| Services | Beslenme hesabı, hareket ve Gemini işlemleri |
+| `VitaCoreAI.Shared` | Ortak DTO/model ve hesaplama servisleri |
+| `VitaCoreAI.API` | ASP.NET Core yerel API ve web arayüzü |
+| `tests/VitaCoreAI.CoreTests` | Deterministik çekirdek doğrulama senaryoları |
+
+OOP örnekleri: `TemelVarlik` soyut temel sınıfı, `Kullanici` özelliklerinde kapsülleme, `IHesaplanabilir` üzerinden farklı uygulamalar, `IRepository<T>` / `Repository<T>` generic veri erişimi ve `IYapayZekaServisi` soyutlaması. Modelde kullanıcı–öğün, besin–öğün ve kullanıcı–aktivite bire-çok ilişkileri vardır.
+
+## Veri saklama ve güvenlik
+
+Masaüstü veritabanı `%LOCALAPPDATA%\VitaCoreAI\vitacore.db` konumundadır. API ayrı bir SQLite veritabanı kullanır. Yeni şema kolonları mevcut kayıtlar korunarak uygulama başlangıcında eklenir. Güncellemeden önce uygulamaları durdurup yerel veritabanı dosyalarını yedekleyin; farklı veritabanları otomatik birleştirilmez. Yerel veritabanları, sırlar ve ortam dosyaları repoya eklenmemelidir.
+
+## Test durumu
+
+22 Aralık 2026 tarihinde öğrenci bilgisayarında `ccb46bb` sürümünün derlenmesi başarılı olmuş; 31 çekirdek kontrolü OK sonucu vermiştir. Masaüstü metin analizi ve kayıt, hareket/adım/su ekranı, XLSX çıktısı; web profil, fotoğraf analizi ve tarif yanıtı kullanıcı tarafından denenmiştir. DevExpress değerlendirme uyarısı bulunmaktadır. Son PDF güncellemesi de başarıyla derlenmiş, 31 çekirdek test geçmiş ve örnek PDF çıktısı doğrulanmıştır. Çekirdek testler canlı Gemini veya tüm WinForms kontrollerini sınamaz.
+
+## Belgeler
+
+- [Föy ve OOP uygunluk haritası](docs/FOY-UYGUNLUK.md)
+- [Test ve canlı demo planı](docs/TEST-VE-DEMO.md)
+- [Veri kaynakları ve yöntem sınırları](docs/VERI-KAYNAKLARI.md)
+- [Rapor bilgileri](docs/RAPOR-TASLAGI.md)
+
+Referanslar: [DevExpress PDF Export](https://docs.devexpress.com/WindowsForms/DevExpress.XtraGrid.GridControl.ExportToPdf(System.IO.Stream)), [EF Core](https://learn.microsoft.com/ef/core/), [Google Gemini API](https://ai.google.dev/).
+
+## Akademik dürüstlük
+
+Projede Gemini uygulama özelliği olarak; ChatGPT kod yardımı, hata analizi, doğrulama planı, veri kaynakları ve rapor düzenleme desteği için kullanılmıştır. Öğrenci kendi bilgisayarında çalıştırma, test, kullanıcı geri bildirimi, Git commit/push ve sunum süreçlerini yürütür.
 
 
-## Masaüstü profil kalıcılığı
-Veritabanı artık `%LOCALAPPDATA%\VitaCoreAI\vitacore.db` konumundadır. İlk açılışta hedef yoksa aynı çalıştırma klasöründeki eski SQLite dosyası backup API ile aktarılır. Başka klasördeki eski kayıtları geri almak için tüm uygulamaları kapatın, eski `bin/Debug/net8.0-windows` klasöründeki veritabanını ve varsa `-wal`, `-shm` dosyalarını birlikte yedekleyin. Hedef veritabanı henüz yoksa eski dosyaları yeni çalıştırma klasörüne yerleştirip uygulamayı başlatın. Hedef zaten varsa üzerine yazmayın; iki veritabanı otomatik birleştirilmez. Windows üzerinde derleme ve yeniden açılış testi gereklidir.
-
-## Son güncelleme
-- Girişte profil seçimi boş başlar. Eski kayıtlar hareket/egzersiz bilgisi yoksa bir defa tamamlanır.
-- Aktivite düzeyine göre eğitim amaçlı bakım enerjisi tahmini; kilo değiştirme hedefi otomatik kalori kısıtlamasına dönüşmez.
-- Referans lif değerleri yalnızca eksik alanlara uygulanır. Bilinmeyen tarifler NULL kalır.
-- Seçili öğün düzenleme, doğrulama ve AI metin kaydı için onay; masaüstü AI kayıt işlemi tek transaction.
-- `docs/FOY-UYGUNLUK.md`, `docs/RAPOR-TASLAGI.md`, `docs/VERI-KAYNAKLARI.md`, `docs/TEST-VE-DEMO.md` teslim hazırlığı içindir. Rapor gerçek okul numarası, repo URL ve güncel ekran görüntüleri ile tamamlanır.
-- Güncellemeden önce Windows uygulamasını kapat ve %LOCALAPPDATA%\VitaCoreAI klasörünü yedekle. Yeni sürümü açtığında kolonlar mevcut kayıtları silmeden eklenir.

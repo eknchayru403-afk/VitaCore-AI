@@ -1,4 +1,4 @@
-using DevExpress.Utils;
+﻿using DevExpress.Utils;
 using DevExpress.Utils.Animation;
 using DevExpress.XtraBars.Navigation;
 using DevExpress.XtraCharts;
@@ -45,6 +45,7 @@ namespace VitaCoreAI
 
         private GridControl gridOgunler = new();
         private GridView gridViewOgunler = new();
+        private DateTime? _raporVeriTarihi;
         private readonly TableLayoutPanel hedefPanel = new();
         private readonly Dictionary<string, (LabelControl Deger, ProgressBarControl Cubuk, LabelControl Durum)> hedefSatirlari = new();
         private PanelControl anaAlan = new();
@@ -239,7 +240,8 @@ namespace VitaCoreAI
                 }
             });
 
-            grupMenu.Elements.AddRange(new[] { itemDashboard, itemKamera, itemAiAsistan, itemBesinler, itemProfil, itemDuzenle, itemExcel });
+            var itemPdf = MenuElemaniOlustur("PDF Raporu Al (.pdf)", (s, e) => GunlukPdfRaporuAl());
+            grupMenu.Elements.AddRange(new[] { itemDashboard, itemKamera, itemAiAsistan, itemBesinler, itemProfil, itemDuzenle, itemExcel, itemPdf });
             solMenu.Elements.Add(grupMenu);
 
             // 2. ANA İÇERİK ALANI (AÇIK LAVANTA / BUZ MAVİSİ TONU)
@@ -449,6 +451,7 @@ namespace VitaCoreAI
             gridOgunler.MainView = gridViewOgunler;
             gridViewOgunler.OptionsBehavior.Editable = false;
             gridViewOgunler.OptionsView.ShowGroupPanel = false;
+            gridViewOgunler.OptionsView.ColumnAutoWidth = false;
             gridViewOgunler.OptionsView.EnableAppearanceEvenRow = true;
             gridViewOgunler.OptionsView.EnableAppearanceOddRow = true;
             gridViewOgunler.RowHeight = 35;
@@ -552,6 +555,8 @@ namespace VitaCoreAI
 
         private void VerileriYenile(bool efektli = true)
         {
+            // Başarısız bir tarih sorgusundan kalan eski tablo PDF olarak çıkarılmamalı.
+            _raporVeriTarihi = null;
             if (efektli && IsHandleCreated)
             {
                 _transitionManager.StartTransition(anaAlan);
@@ -608,6 +613,10 @@ namespace VitaCoreAI
                 if (gridViewOgunler.Columns["Id"] != null)
                     gridViewOgunler.Columns["Id"].Visible = false;
 
+                gridViewOgunler.BestFitColumns();
+                gridViewOgunler.Columns["Besin"].Width = Math.Max(190, gridViewOgunler.Columns["Besin"].Width);
+                gridViewOgunler.Columns["Kategori"].Width = Math.Max(110, gridViewOgunler.Columns["Kategori"].Width);
+
                 var lifSonuc = _analizServisi.GunlukLifHesapla(ogunler);
                 HedefiGuncelle("Kalori", makrolar.Kalori, kullanici.GunlukKaloriHedefi, "kcal");
                 HedefiGuncelle("Protein", makrolar.Protein, kullanici.GunlukProteinHedefi, "g", ogunler.Count(o => o.ProteinHesapla() == null));
@@ -615,6 +624,7 @@ namespace VitaCoreAI
                 HedefiGuncelle("Yağ", makrolar.Yag, kullanici.GunlukYagHedefi, "g", ogunler.Count(o => o.YagHesapla() == null));
                 HedefiGuncelle("Lif", lifSonuc.BilinenLif, kullanici.GunlukLifHedefi, "g", lifSonuc.EksikKayit);
                 HedefiGuncelle("Su", toplamSu, kullanici.GunlukSuHedefiMl, "ml");
+                _raporVeriTarihi = tarih;
             }
             catch (Exception) { XtraMessageBox.Show("Günlük kayıtlar okunamadı. Veritabanını kontrol edin."); }
             finally
@@ -623,6 +633,66 @@ namespace VitaCoreAI
                 {
                     _transitionManager.EndTransition();
                 }
+            }
+        }
+
+        // DevExpress'in mevcut GridControl yazdırma altyapısı kullanılır.
+        // PDF, aktif profilin seçili gününe ait görüntülenen öğün tablosudur.
+        private void GunlukPdfRaporuAl()
+        {
+            try
+            {
+                DateTime tarih = dtSeciliTarih.DateTime.Date;
+                VerileriYenile(efektli: false);
+                if (_raporVeriTarihi != tarih)
+                {
+                    XtraMessageBox.Show("Seçili günün kayıtları yenilenemedi. PDF oluşturulmadı.",
+                        "PDF raporu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                using var dialog = new SaveFileDialog
+                {
+                    Title = "Günlük öğün raporunu PDF olarak kaydet",
+                    Filter = "PDF Dosyası (*.pdf)|*.pdf",
+                    DefaultExt = "pdf",
+                    AddExtension = true,
+                    OverwritePrompt = true,
+                    CheckPathExists = true,
+                    FileName = $"VitaCore_Ogun_Raporu_{tarih:yyyyMMdd}.pdf"
+                };
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                byte[] pdf;
+                bool eskiAutoWidth = gridViewOgunler.OptionsPrint.AutoWidth;
+                bool eskiPrintHeader = gridViewOgunler.OptionsPrint.PrintHeader;
+                try
+                {
+                    gridViewOgunler.OptionsPrint.AutoWidth = true;
+                    gridViewOgunler.OptionsPrint.PrintHeader = true;
+                    // Önce bellekte üret: eksik yazdırma bağımlılığı veya hata, hedef dosyayı bozmasın.
+                    using var akis = new System.IO.MemoryStream();
+                    gridOgunler.ExportToPdf(akis);
+                    pdf = akis.ToArray();
+                }
+                finally
+                {
+                    gridViewOgunler.OptionsPrint.AutoWidth = eskiAutoWidth;
+                    gridViewOgunler.OptionsPrint.PrintHeader = eskiPrintHeader;
+                }
+
+                if (pdf.Length < 5 || System.Text.Encoding.ASCII.GetString(pdf, 0, 5) != "%PDF-")
+                    throw new InvalidOperationException("Geçerli bir PDF dosyası üretilemedi. Yazdırma bileşenini kontrol edin.");
+
+                // Dosya yalnızca kullanıcı kayıt konumunu seçtiğinde yazılır.
+                System.IO.File.WriteAllBytes(dialog.FileName, pdf);
+                XtraMessageBox.Show("Seçili günün öğün tablosu PDF olarak kaydedildi.",
+                    "PDF raporu", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception)
+            {
+                XtraMessageBox.Show("PDF oluşturulamadı. DevExpress yazdırma bileşenlerini ve dosya konumunu kontrol edin.",
+                    "PDF raporu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
