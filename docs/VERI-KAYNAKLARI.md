@@ -20,3 +20,12 @@
 - Sade peynirler, ayran ve sade süzülmüş ton balığı, lif içermeyen hayvansal ürün olarak ele alınır; katkılı çeşitler farklı olabilir. Tarifi belirsiz çorbalar, köfteler, salatalar ve fasulye yemeklerinin lifi bilinmiyorsa NULL kalır.
 - Masaüstü, web ile aynı aktivite referans sınıfını kullanır. Adım, su ve egzersiz geçmişi profil/tarih bazında saklanır. Eski egzersizlerin sabit dakika başı katsayısı yeni enerji tahminine çevrilmez.
 - Yeni masaüstü öğünleri kayıt anındaki besin değerlerini saklar. Katalog değişiklikleri geçmiş öğün miktarlarını değiştirmez. Eski öğünlerin özgün toplam enerjisi korunur; geçmiş makrolar bulunmadığından geçiş anındaki katalog makroları kopyalanır ve eski kayıt olarak etiketlenir. Bu, tarihsel değerlerin doğrulanması anlamına gelmez.
+
+## Ek lif referanslari
+
+- Pirinç Pilavı: sade pişmiş beyaz pirinç referansı, 0,4 g/100 g. USDA SR28, NDB 20045.
+- Kuru Fasulye (Pişmiş): haşlanmış fasulye referansı, 6,4 g/100 g. USDA SR28, NDB 16028.
+- Omlet (Sade): 0 g/100 g. USDA SR28, NDB 01130.
+- Kaynak: https://fdc.nal.usda.gov/
+- Değerler yaklaşık katalog referanslarıdır. Farklı tariflere doğrudan uygulanmaz.
+- Masaüstünde geçmiş öğün kayıtları değiştirilmez.

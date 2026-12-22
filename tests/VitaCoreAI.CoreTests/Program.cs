@@ -58,3 +58,8 @@ Kontrol(eskiHareket.TahminiEnerjiKcal == null && eskiHareket.KaloriHesapla() == 
 var hareket = new VitaCoreAI.Entities.AktiviteVeSuKaydi { TahminiEnerjiKcal = 75.5 };
 Kontrol(hareket.KaloriHesapla() == 75.5, "Kaydedilen aktivite tahmini korunur");
 Kontrol(LifReferansi.Bul("Yulaf Ezmesi") == 10.1 && LifReferansi.Bul("Nohut (Haşlanmış)") == 7.6 && LifReferansi.Bul("Çilek") == 2.0, "Yeni sade besin referanslari");
+
+Kontrol(LifReferansi.Bul("Pirinç Pilavı") == 0.4, "Pirinc lif referansi");
+Kontrol(LifReferansi.Bul("Kuru Fasulye (Pişmiş)") == 6.4, "Fasulye lif referansi");
+Kontrol(LifReferansi.Bul("Omlet (Sade)") == 0, "Omlet lif referansi");
+Kontrol(LifReferansi.Bul("Pirinç Pilavı (Tereyağlı)") == null, "Belirsiz tarif kontrolu");
