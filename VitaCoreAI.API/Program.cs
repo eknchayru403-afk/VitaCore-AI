@@ -9,7 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<ApiDbContext>(opt => opt.UseSqlite("Data Source=vitacore_cloud.db"));
-builder.Services.AddHttpClient<GeminiApiServisi>();
+builder.Services.AddHttpClient<GeminiApiServisi>().RedactLoggedHeaders(new[] { "x-goog-api-key" });
+builder.Services.AddSingleton<AiOnizlemeDeposu>();
 builder.Services.AddSingleton<BeslenmeHesaplayici>();
 
 
@@ -254,67 +255,81 @@ app.MapDelete("/api/aktivite/{id:int}", async (int id, int kullaniciId, ApiDbCon
     return Results.Ok();
 });
 
-// 4. AI DOĞAL DİL ÖĞÜN ANALİZİ
-app.MapPost("/api/ai/metin-analiz", async (MetinAnalizIstegiDto istek, ApiDbContext db, GeminiApiServisi ai) =>
+// 4. Metin analizi: sadece önizleme, kullanıcı onayı olmadan DB'ye yazılmaz.
+app.MapPost("/api/ai/metin-analiz", async (MetinAnalizIstegiDto istek, ApiDbContext db, GeminiApiServisi ai, AiOnizlemeDeposu depo, CancellationToken ct) =>
 {
-    if (!await db.Kullanicilar.AnyAsync(k => k.Id == istek.KullaniciId) || string.IsNullOrWhiteSpace(istek.Metin)) return Results.BadRequest("Geçersiz istek.");
-    var sonuclar = await ai.MetindenOgunAyristirAsync(istek.Metin);
-    await AiSonuclariniKaydet(db, istek.KullaniciId, istek.Tarih.Date, "AI Metin", sonuclar);
-    return Results.Ok(sonuclar);
+    if (!await db.Kullanicilar.AnyAsync(k => k.Id == istek.KullaniciId, ct) || istek.Tarih == default || string.IsNullOrWhiteSpace(istek.Metin) || istek.Metin.Length > 1200)
+        return Results.BadRequest("Geçerli örnek metin, profil ve tarih gerekli.");
+    try { var sonuc = await ai.MetindenOgunAyristirAsync(istek.Metin, ct); return Results.Ok(new { analizId = depo.Ekle(istek.KullaniciId, istek.Tarih, "AI Metin", sonuc), sonuclar = sonuc }); }
+    catch (GeminiApiHatasi ex) { return Results.Json(new { mesaj = ex.Message }, statusCode: ex.DurumKodu); }
 });
 
-// 5. AI VISION FOTOĞRAF / KAMERA ANALİZİ
-app.MapPost("/api/ai/gorsel-analiz", async (GorselAnalizIstegiDto istek, ApiDbContext db, GeminiApiServisi ai) =>
+// 5. Görsel analizi: boyut ve biçim kontrolü, önizleme.
+app.MapPost("/api/ai/gorsel-analiz", async (GorselAnalizIstegiDto istek, ApiDbContext db, GeminiApiServisi ai, AiOnizlemeDeposu depo, CancellationToken ct) =>
 {
-    if (!await db.Kullanicilar.AnyAsync(k => k.Id == istek.KullaniciId) || string.IsNullOrWhiteSpace(istek.Base64Gorsel)) return Results.BadRequest("Geçersiz istek.");
-    var sonuclar = await ai.GorseldenOgunTaniAsync(istek.Base64Gorsel, istek.MimeType);
-    await AiSonuclariniKaydet(db, istek.KullaniciId, istek.Tarih.Date, "AI Kamera", sonuclar);
-    return Results.Ok(sonuclar);
+    if (!await db.Kullanicilar.AnyAsync(k => k.Id == istek.KullaniciId, ct) || istek.Tarih == default || string.IsNullOrWhiteSpace(istek.Base64Gorsel) ||
+        istek.Base64Gorsel.Length > 5_600_000 || istek.MimeType is not ("image/jpeg" or "image/png" or "image/webp")) return Results.BadRequest("Geçerli JPEG, PNG veya WebP örnek görseli gerekli (en fazla 4 MB).");
+    byte[] bytes;
+    try { bytes = Convert.FromBase64String(istek.Base64Gorsel); } catch (FormatException) { return Results.BadRequest("Geçersiz fotoğraf verisi."); }
+    if (bytes.Length == 0 || bytes.Length > 4 * 1024 * 1024) return Results.BadRequest("Görsel boyutu geçersiz.");
+    try { var sonuc = await ai.GorseldenOgunTaniAsync(istek.Base64Gorsel, istek.MimeType, ct); return Results.Ok(new { analizId = depo.Ekle(istek.KullaniciId, istek.Tarih, "AI Kamera", sonuc), sonuclar = sonuc }); }
+    catch (GeminiApiHatasi ex) { return Results.Json(new { mesaj = ex.Message }, statusCode: ex.DurumKodu); }
 });
 
-// 6. AI TARİF & DİYETİSYEN ÖNERİSİ
-app.MapPost("/api/ai/tarif", async (TarifIstegiDto istek, GeminiApiServisi ai) =>
+// 6. Tarif asistanı, kişisel diyet veya kalori kotası önermez.
+app.MapPost("/api/ai/tarif", async (TarifIstegiDto istek, GeminiApiServisi ai, CancellationToken ct) =>
 {
-    string prompt = $"Genel yemek tarifi asistanısın. Malzemeler: {istek.Malzemeler}. Kalori sınırı veya kilo değiştirme önerisi vermeden pratik bir tarif yaz.";
-    string yanit = await ai.DiyetisyenVeTarifAnaliziAsync(prompt);
-    return Results.Ok(new { yanit });
+    if (string.IsNullOrWhiteSpace(istek.Malzemeler) || istek.Malzemeler.Length > 600) return Results.BadRequest("Malzemeleri giriniz.");
+    string prompt = $"Genel yemek tarifi asistanısın. Malzemeler: {istek.Malzemeler}. Kalori sınırı veya kilo değiştirme önerisi vermeden pratik bir tarif yaz. Markdown işaretleri kullanma; başlık, malzemeler ve adımlar düz metin olsun.";
+    try { return Results.Ok(new { yanit = await ai.DiyetisyenVeTarifAnaliziAsync(prompt, ct) }); }
+    catch (GeminiApiHatasi ex) { return Results.Json(new { mesaj = ex.Message }, statusCode: ex.DurumKodu); }
+});
+
+// 7. Önizlemede seçilen öğünleri tek bir transaction içinde, yalnızca bir kez kaydet.
+app.MapPost("/api/ai/onayla", async (AiOnayDto istek, ApiDbContext db, AiOnizlemeDeposu depo, CancellationToken ct) =>
+{
+    if (!await db.Kullanicilar.AnyAsync(k => k.Id == istek.KullaniciId, ct)) return Results.BadRequest("Profil bulunamadı.");
+    var bekleyen = depo.Al(istek.AnalizId, istek.KullaniciId, istek.Tarih, istek.SeciliIndeksler);
+    if (bekleyen == null) return Results.BadRequest("Önizleme süresi dolmuş, daha önce kaydedilmiş veya seçim geçersiz. Yeniden analiz edin.");
+    try
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await AiSonuclariniKaydet(db, bekleyen.KullaniciId, bekleyen.Tarih, bekleyen.Kategori, bekleyen.Sonuclar, ct);
+        await tx.CommitAsync(ct);
+        return Results.Ok(new { kaydedilen = bekleyen.Sonuclar.Count });
+    }
+    catch (DbUpdateException)
+    { return Results.Json(new { mesaj = "Öğünler kaydedilemedi. İşlem geri alındı. Yeniden analiz edin." }, statusCode: 500); }
 });
 
 app.Run();
 
-static async Task AiSonuclariniKaydet(ApiDbContext db, int kullaniciId, DateTime tarih, string kategori, List<AyristirilmisOgunDto> sonuclar)
+static async Task AiSonuclariniKaydet(ApiDbContext db, int kullaniciId, DateTime tarih, string kategori, List<AyristirilmisOgunDto> sonuclar, CancellationToken ct)
 {
+    var katalog = await db.Besinler.ToListAsync(ct);
+    var comparer = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), true);
     foreach (var item in sonuclar)
     {
-        var besin = await db.Besinler.FirstOrDefaultAsync(b => b.Ad.ToLower() == item.BesinAdi.ToLower());
+        var besin = katalog.FirstOrDefault(b => comparer.Equals(b.Ad.Trim(), item.BesinAdi));
         if (besin == null)
         {
-            double oran = item.Gramaj > 0 ? (100.0 / item.Gramaj) : 1.0;
+            double oran = 100.0 / item.Gramaj;
             besin = new Besin
             {
-                Ad = item.BesinAdi,
-                Kategori = kategori,
-                Kalori100g = Math.Round(item.Kalori * oran, 1),
-                Protein100g = Math.Round(item.Protein * oran, 1),
-                Karbonhidrat100g = Math.Round(item.Karbonhidrat * oran, 1),
-                Yag100g = Math.Round(item.Yag * oran, 1),
-                Lif100g = LifReferansi.Bul(item.BesinAdi) ?? (item.Lif is double l && l >= 0 && l <= item.Gramaj ? Math.Round(l * oran, 1) : null)
+                Ad = item.BesinAdi, Kategori = kategori,
+                Kalori100g = Math.Round(item.Kalori * oran, 1), Protein100g = Math.Round(item.Protein * oran, 1),
+                Karbonhidrat100g = Math.Round(item.Karbonhidrat * oran, 1), Yag100g = Math.Round(item.Yag * oran, 1),
+                Lif100g = LifReferansi.Bul(item.BesinAdi) ?? (item.Lif is double l ? Math.Round(l * oran, 1) : null)
             };
-            db.Besinler.Add(besin);
-            await db.SaveChangesAsync();
+            db.Besinler.Add(besin); katalog.Add(besin);
         }
-
         db.OgunKayitlari.Add(new OgunKaydi
         {
-            KullaniciId = kullaniciId,
-            BesinId = besin.Id,
-            OgunTipi = item.OgunTipi,
-            Gramaj = item.Gramaj,
-            ToplamKalori = Math.Round(besin.Kalori100g * item.Gramaj / 100, 1),
-            Tarih = tarih
+            KullaniciId = kullaniciId, Besin = besin, OgunTipi = item.OgunTipi, Gramaj = item.Gramaj,
+            ToplamKalori = Math.Round(besin.Kalori100g * item.Gramaj / 100, 1), Tarih = tarih
         });
     }
-    await db.SaveChangesAsync();
+    await db.SaveChangesAsync(ct);
 }
 
 static bool GecerliBesinDegeri(double? deger, double ustSinir) =>
@@ -325,3 +340,5 @@ record YeniBesinDto(string? Ad, string? Kategori, double? Kalori100g, double? Pr
 
 record AktiviteIstegiDto(int KullaniciId, DateTime Tarih, double? IcilenSuMl, int? SureDakika,
     string? AktiviteKodu, int? AdimSayisi, string? EgzersizAdi);
+
+record AiOnayDto(Guid AnalizId, int KullaniciId, DateTime Tarih, int[]? SeciliIndeksler);

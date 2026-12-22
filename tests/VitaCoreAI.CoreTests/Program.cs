@@ -1,3 +1,4 @@
+using VitaCoreAI.API.Services;
 using VitaCoreAI.Shared.Services;
 static void Kontrol(bool sonuc, string ad)
 {
@@ -25,3 +26,18 @@ Kontrol(AktiviteHesaplayici.EnerjiTahmini(yavas, 35, 75, 40) > AktiviteHesaplayi
 Kontrol(AktiviteHesaplayici.EnerjiTahmini(AktiviteHesaplayici.Bul("diger")!, 35, 75, 20) == null, "Referanssiz aktivite icin tahmin yok");
 Kontrol(AktiviteHesaplayici.EnerjiTahmini(yavas, 70, 75, 20) == null, "Yas araligi disinda tahmin yok");
 Kontrol(AktiviteHesaplayici.Bul("bilinmeyen") == null, "Gecersiz aktivite kodu reddedilir");
+
+// Deterministik AI JSON ve tek kullanımlık onay testleri; harici API çağrısı yoktur.
+var aiJson = """[{"besinAdi":"Ornek besin","ogunTipi":"Ara Öğün","gramaj":100,"kalori":50,"protein":1,"karbonhidrat":10,"yag":1,"lif":null}]""";
+var analiz = GeminiApiServisi.JsonAyristir(aiJson);
+Kontrol(analiz.Count == 1 && analiz[0].Lif == null, "AI JSON ve bilinmeyen lif dogru");
+try { GeminiApiServisi.JsonAyristir("[{\"besinAdi\":\"x\"}]"); throw new Exception("Eksik JSON kabul edildi"); }
+catch (GeminiApiHatasi) { Console.WriteLine("OK: Eksik AI JSON reddedildi"); }
+try { GeminiApiServisi.JsonAyristir(aiJson.Replace("\"gramaj\":100", "\"gramaj\":0")); throw new Exception("Gecersiz gramaj kabul edildi"); }
+catch (GeminiApiHatasi) { Console.WriteLine("OK: Gecersiz AI gramaji reddedildi"); }
+var depo = new AiOnizlemeDeposu(); var zaman = new DateTime(2026, 12, 21); var token = depo.Ekle(1, zaman, "AI Metin", analiz);
+Kontrol(depo.Al(token, 2, zaman, new[] { 0 }) == null, "Baska profil onaylayamaz");
+Kontrol(depo.Al(token, 1, zaman.AddDays(1), new[] { 0 }) == null, "Baska tarih onaylayamaz");
+Kontrol(depo.Al(token, 1, zaman, new[] { 0, 0 }) == null, "Cift indeks reddedildi");
+Kontrol(depo.Al(token, 1, zaman, new[] { 0 })?.Sonuclar.Count == 1, "Gecerli onay secili ogunu alir");
+Kontrol(depo.Al(token, 1, zaman, new[] { 0 }) == null, "Ayni AI onayi tekrar kullanilamaz");
