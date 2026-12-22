@@ -8,5 +8,6 @@
     <Compile Include="../../VitaCoreAI.API/Services/AiOnizlemeDeposu.cs" Link="AiOnizlemeDeposu.cs" />
     <Compile Include="../../VitaCoreAI.Shared/DTOs/VitaCoreDtos.cs" Link="VitaCoreDtos.cs" />
     <Compile Include="../../VitaCoreAI.Shared/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../../VitaCoreAI/Entities/*.cs" Link="DesktopEntities/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'VitaCoreAI'">
+    <Compile Include="../VitaCoreAI.Shared/Services/AktiviteHesaplayici.cs" Link="Services/AktiviteHesaplayici.cs" />
+  </ItemGroup>
+</Project>

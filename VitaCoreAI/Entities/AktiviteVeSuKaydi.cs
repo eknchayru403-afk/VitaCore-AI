@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace VitaCoreAI.Entities
 {
@@ -11,11 +11,17 @@ namespace VitaCoreAI.Entities
         public double IcilenSuMl { get; set; }
         public string EgzersizAdi { get; set; } = "Yürüyüş";
         public int SureDakika { get; set; }
-        public double DakikaBasiKalori { get; set; } = 5.0;
+        // Eski kayıtların alanı korunur, yeni hesaplamada kullanılmaz.
+        public double DakikaBasiKalori { get; set; }
+        public int? AdimSayisi { get; set; }
+        public string? AktiviteKodu { get; set; }
+        public string? Yogunluk { get; set; }
+        public double? Met { get; set; }
+        public double? TahminiEnerjiKcal { get; set; }
 
         public double KaloriHesapla()
         {
-            return Math.Round(SureDakika * DakikaBasiKalori, 1);
+            return TahminiEnerjiKcal ?? 0;
         }
     }
 }

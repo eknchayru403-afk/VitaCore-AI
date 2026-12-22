@@ -19,8 +19,9 @@ namespace VitaCoreAI
             {
                 VeritabaniKonumu.Hazirla();
                 using var db = new AppDbContext();
-                db.Database.EnsureCreated();
+                bool yeniVeritabani = db.Database.EnsureCreated();
                 VeritabaniGuncelleyici.LifKolonunuHazirla(db);
+                if (yeniVeritabani) Form1.OrnekBesinleriZenginlestir();
             }
             catch (Exception ex)
             {

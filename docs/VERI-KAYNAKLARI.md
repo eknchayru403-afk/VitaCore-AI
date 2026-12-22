@@ -14,3 +14,9 @@
 - [2024 Adult Compendium of Physical Activities](https://pacompendium.com/adult-compendium/): 19–59 yaş referans aktivite kodları; yürüyüş, koşu, bisiklet, kuvvet, yüzme, dans ve ev egzersizi açıklamaları.
 - [2024 Adult Compendium güncellemesinin araştırma makalesi](https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/): MET yaklaşık 1 kcal/kg/saat olarak yorumlanır. Eğitim amaçlı brüt enerji tahmininde bu yaklaşık ilişki kullanılır. Bireysel ölçüm değildir.
 - Günlük adım toplamı ayrı tutulur, aynı gün tekrar girilince güncellenir. Adım sayısından tek başına enerji tahmini yapılmaz. Diğer aktiviteler ve referans yaş aralığı dışında enerji tahmini gösterilmez. Eski sabit dakika başı değerler yeni web tahmininde kullanılmaz. Tahmin hiçbir beslenme referansından çıkarılmaz.
+
+## Masaüstü katalog ve geçmiş kayıt güncellemesi
+- USDA toplam diyet lifi tablosu (g/100 g): [Total Dietary Fiber](https://www.nal.usda.gov/sites/default/files/page-files/Total_Dietary_Fiber.pdf). Kuru sade yulaf ezmesi, çiğ çilek, İngiliz cevizi, haşlanmış sade nohut ve sade pişmiş makarna eşleşmeleri eklendi.
+- Sade peynirler, ayran ve sade süzülmüş ton balığı, lif içermeyen hayvansal ürün olarak ele alınır; katkılı çeşitler farklı olabilir. Tarifi belirsiz çorbalar, köfteler, salatalar ve fasulye yemeklerinin lifi bilinmiyorsa NULL kalır.
+- Masaüstü, web ile aynı aktivite referans sınıfını kullanır. Adım, su ve egzersiz geçmişi profil/tarih bazında saklanır. Eski egzersizlerin sabit dakika başı katsayısı yeni enerji tahminine çevrilmez.
+- Yeni masaüstü öğünleri kayıt anındaki besin değerlerini saklar. Katalog değişiklikleri geçmiş öğün miktarlarını değiştirmez. Eski öğünlerin özgün toplam enerjisi korunur; geçmiş makrolar bulunmadığından geçiş anındaki katalog makroları kopyalanır ve eski kayıt olarak etiketlenir. Bu, tarihsel değerlerin doğrulanması anlamına gelmez.

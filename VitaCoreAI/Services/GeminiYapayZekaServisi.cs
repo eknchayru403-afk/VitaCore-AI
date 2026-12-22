@@ -40,10 +40,11 @@ namespace VitaCoreAI.Services
             {
                 for (int deneme = 1; deneme <= 3; deneme++)
                 {
-                    string url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={_apiKey}";
-                    using var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-                    HttpResponseMessage response = await _httpClient.PostAsync(url, content);
+                    string url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
+                    using var request = new HttpRequestMessage(HttpMethod.Post, url);
+                    request.Headers.Add("x-goog-api-key", _apiKey);
+                    request.Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+                    using HttpResponseMessage response = await _httpClient.SendAsync(request);
                     string responseText = await response.Content.ReadAsStringAsync();
 
                     if (response.IsSuccessStatusCode)
@@ -59,7 +60,7 @@ namespace VitaCoreAI.Services
                         return yanit ?? string.Empty;
                     }
 
-                    sonHata = $"Model ({model}) Hatası ({(int)response.StatusCode}): {responseText}";
+                    sonHata = $"Model ({model}) Hatası ({(int)response.StatusCode})";
 
                     if ((int)response.StatusCode == 503 || (int)response.StatusCode == 429)
                     {
@@ -113,7 +114,7 @@ Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
 
             string jsonYanit = await MetinIstegiGonderAsync(prompt, jsonModu: true);
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            return JsonSerializer.Deserialize<List<AyristirilmisOgunDto>>(jsonYanit, options) ?? new List<AyristirilmisOgunDto>();
+            return JsonSerializer.Deserialize<List<AyristirilmisOgunDto>>(jsonYanit, options) ?? throw new InvalidOperationException("AI boş veya geçersiz yanıt döndürdü.");
         }
 
         public async Task<List<AyristirilmisOgunDto>> GorseldenOgunAyristirAsync(byte[] gorselByteDizisi, string mimeType = "image/jpeg")
@@ -165,13 +166,13 @@ Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
 
             string jsonYanit = await GeminiIstegiGonderAsync(requestBody);
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            return JsonSerializer.Deserialize<List<AyristirilmisOgunDto>>(jsonYanit, options) ?? new List<AyristirilmisOgunDto>();
+            return JsonSerializer.Deserialize<List<AyristirilmisOgunDto>>(jsonYanit, options) ?? throw new InvalidOperationException("AI boş veya geçersiz yanıt döndürdü.");
         }
 
         public async Task<string> GunlukDiyetisyenAnaliziYapAsync(Kullanici kullanici, List<OgunKaydi> gunlukOgunler, double toplamSuMl)
         {
             string ogunListesiMetni = gunlukOgunler.Any()
-                ? string.Join("\n", gunlukOgunler.Select(o => $"- {o.OgunTipi}: {o.Besin?.Ad ?? "Besin"} ({o.Gramaj}g) -> {o.ToplamKalori} kcal"))
+                ? string.Join("\n", gunlukOgunler.Select(o => $"- {o.OgunTipi}: {o.KayitBesinAdi ?? o.Besin?.Ad ?? "Besin"} ({o.Gramaj}g) -> {o.ToplamKalori} kcal"))
                 : "Henüz öğün kaydı girilmemiş.";
 
             double alinanKalori = gunlukOgunler.Sum(o => o.ToplamKalori);
@@ -180,15 +181,15 @@ Döndüreceğin JSON formatı tam olarak şu şemada bir dizi (array) olmalı:
 Sen genel beslenme eğitimi sunan bir asistansın. Tanı, diyet reçetesi, kalori kısıtlama, telafi egzersizi veya kilo değiştirme önerisi verme. Aşağıdaki kullanıcı verilerine göre kısa, maddeli ve uygulanabilir bir günlük değerlendirme yap (en fazla 180 kelime):
 
 Yetişkin kullanıcı (kimlik verisi gönderilmez).
-Günlük Kalori Hedefi: {kullanici.GunlukKaloriHedefi} kcal | Bugün Alınan: {alinanKalori} kcal
-Günlük Su Hedefi: {kullanici.GunlukSuHedefiMl} ml | Bugün İçilen: {toplamSuMl} ml
+Seçili günün kayıtlı enerji toplamı: {alinanKalori} kcal (kayıt tüm günü temsil etmeyebilir).
+Seçili günün kayıtlı su miktarı: {toplamSuMl} ml
 
-Bugün Yenilenler:
+Seçili günün kayıtları:
 {ogunListesiMetni}
 
 Lütfen:
-1. Mevcut durumu (kalori ve su dengesini) kısaca yorumla.
-2. Günün geri kalanı için somut 2 beslenme önerisi ver.";
+1. Kayıtlı besin çeşitliliğini ve eksik veri ihtimalini kısaca açıkla.
+2. Genel, kısıtlayıcı olmayan beslenme bilgisi ver; kişisel kalori/su kotası, açık veya fazlalık hesaplama.";
 
             return await MetinIstegiGonderAsync(prompt, jsonModu: false);
         }

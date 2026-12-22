@@ -91,7 +91,10 @@ namespace VitaCoreAI.Forms
                 if (!LifOku(out var lif)) return;
                 try {
                     using var db = new AppDbContext();
-                    b.Ad = txtAd.Text.Trim(); b.Kategori = cmbKategori.Text;
+                    string ad = txtAd.Text.Trim();
+                    if (db.Besinler.AsEnumerable().Any(x => x.Id != b.Id && string.Equals(x.Ad, ad, StringComparison.CurrentCultureIgnoreCase)))
+                    { XtraMessageBox.Show("Bu isimde başka bir besin zaten var."); return; }
+                    b.Ad = ad; b.Kategori = string.IsNullOrWhiteSpace(cmbKategori.Text) ? "Genel" : cmbKategori.Text;
                     b.Kalori100g = (double)spnKalori.Value; b.Protein100g = (double)spnProtein.Value; b.Karbonhidrat100g = (double)spnKarb.Value; b.Yag100g = (double)spnYag.Value; b.Lif100g = lif;
                     new Repository<Besin>(db).Guncelle(b); ListeyiYenile();
                 } catch (Exception) { XtraMessageBox.Show("Besin güncellenemedi."); }
@@ -126,7 +129,7 @@ namespace VitaCoreAI.Forms
             {
             using var db = new AppDbContext();
             var repo = new Repository<Besin>(db);
-            if (db.Besinler.Any(b => b.Ad.ToLower() == txtAd.Text.Trim().ToLower())) { XtraMessageBox.Show("Bu besin zaten mevcut."); return; }
+            if (db.Besinler.AsEnumerable().Any(b => string.Equals(b.Ad, txtAd.Text.Trim(), StringComparison.CurrentCultureIgnoreCase))) { XtraMessageBox.Show("Bu besin zaten mevcut."); return; }
             repo.Ekle(new Besin
             {
                 Ad = txtAd.Text.Trim(),

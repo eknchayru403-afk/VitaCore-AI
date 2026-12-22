@@ -1,18 +1,27 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Text.Json.Serialization;
 using VitaCoreAI.Entities;
 
 namespace VitaCoreAI.Services
 {
     public class AyristirilmisOgunDto
     {
+        [JsonRequired]
         public string BesinAdi { get; set; } = string.Empty;
+        [JsonRequired]
         public string OgunTipi { get; set; } = "Öğle";
+        [JsonRequired]
         public double Gramaj { get; set; }
+        [JsonRequired]
         public double Kalori { get; set; }
+        [JsonRequired]
         public double Protein { get; set; }
+        [JsonRequired]
         public double Karbonhidrat { get; set; }
+        [JsonRequired]
         public double Yag { get; set; }
+        [JsonRequired]
         public double? Lif { get; set; }
     }
 

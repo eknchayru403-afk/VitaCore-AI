@@ -1,4 +1,4 @@
-﻿using DevExpress.XtraEditors;
+using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using OpenCvSharp;
@@ -132,7 +132,7 @@ namespace VitaCoreAI.Forms
             gridSonuclar.Size = new System.Drawing.Size(468, 375);
             gridSonuclar.MainView = gridViewSonuclar;
             gridViewSonuclar.OptionsView.ShowGroupPanel = false;
-            gridViewSonuclar.OptionsBehavior.Editable = true; // Kullanıcı isterse gramajı ince ayar yapabilir
+            gridViewSonuclar.OptionsBehavior.Editable = false; // Porsiyon, kayıt sonrası öğün düzenleme ekranında değiştirilebilir.
             sagKart.Controls.Add(gridSonuclar);
 
             btnKaydet.Text = "✅ Onayla ve Günlük Öğünlerime Ekle";
@@ -174,6 +174,9 @@ namespace VitaCoreAI.Forms
                         return;
                     }
 
+                    SonuclariSifirla();
+                    _aktifGoruntu?.Dispose();
+                    _aktifGoruntu = null;
                     _kameraAcik = true;
                     _kameraTimer.Start();
                     btnKameraAcKapat.Text = "⏹️ Kamerayı Durdur";
@@ -210,6 +213,7 @@ namespace VitaCoreAI.Forms
         {
             if (picKamera.Image == null) return;
 
+            SonuclariSifirla();
             _aktifGoruntu?.Dispose();
             _aktifGoruntu = new Bitmap(picKamera.Image);
             KamerayiDurdur();
@@ -227,12 +231,27 @@ namespace VitaCoreAI.Forms
 
             if (ofd.ShowDialog() == DialogResult.OK)
             {
-                KamerayiDurdur();
-                _aktifGoruntu?.Dispose();
-                _aktifGoruntu = new Bitmap(ofd.FileName);
-                picKamera.Image = new Bitmap(_aktifGoruntu);
-                lblDurum.Text = "Fotoğraf yüklendi! Analiz için butona basabilirsiniz.";
+                try
+                {
+                    using var kaynak = new Bitmap(ofd.FileName);
+                    KamerayiDurdur();
+                    SonuclariSifirla();
+                    _aktifGoruntu?.Dispose();
+                    _aktifGoruntu = new Bitmap(kaynak);
+                    var eski = picKamera.Image;
+                    picKamera.Image = new Bitmap(_aktifGoruntu);
+                    eski?.Dispose();
+                    lblDurum.Text = "Fotoğraf yüklendi! Analiz için butona basabilirsiniz.";
+                }
+                catch (Exception) { XtraMessageBox.Show("Görsel açılamadı. Başka bir dosya seçin."); }
             }
+        }
+
+        private void SonuclariSifirla()
+        {
+            TespitEdilenOgunler = new List<AyristirilmisOgunDto>();
+            gridSonuclar.DataSource = null;
+            btnKaydet.Enabled = false;
         }
 
         private void KamerayiDurdur()
@@ -266,7 +285,11 @@ namespace VitaCoreAI.Forms
 
             try
             {
+                SonuclariSifirla();
                 btnAnalizEt.Enabled = false;
+                btnKameraAcKapat.Enabled = false;
+                btnFotoCek.Enabled = false;
+                btnDosyadanSec.Enabled = false;
                 btnAnalizEt.Text = "⏳ Gemini Vision Görseli Analiz Ediyor...";
                 lblDurum.Text = "Yapay zeka tabaktaki yemekleri ve porsiyon gramajlarını hesaplıyor...";
 
@@ -302,6 +325,9 @@ namespace VitaCoreAI.Forms
             finally
             {
                 btnAnalizEt.Enabled = true;
+                btnKameraAcKapat.Enabled = true;
+                btnDosyadanSec.Enabled = true;
+                btnFotoCek.Enabled = _kameraAcik;
                 btnAnalizEt.Text = "✨ Yapay Zeka ile Görseli Tanı ve Analiz Et";
             }
         }

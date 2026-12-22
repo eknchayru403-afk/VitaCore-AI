@@ -37,8 +37,8 @@ namespace VitaCoreAI.Services
 
         public (double BilinenLif, int EksikKayit) GunlukLifHesapla(List<OgunKaydi> ogunler)
         {
-            return (ogunler.Sum(o => (o.Besin?.Lif100g ?? 0) * o.Gramaj / 100.0),
-                ogunler.Count(o => o.Besin?.Lif100g == null));
+            return (ogunler.Sum(o => o.LifHesapla() ?? 0),
+                ogunler.Count(o => o.LifHesapla() == null));
         }
 
         public (double Kalori, double Protein, double Karb, double Yag) GunlukMakrolariHesapla(List<OgunKaydi> ogunler)
@@ -48,13 +48,9 @@ namespace VitaCoreAI.Services
             foreach (var o in ogunler)
             {
                 kalori += o.ToplamKalori;
-                if (o.Besin != null)
-                {
-                    double oran = o.Gramaj / 100.0;
-                    protein += o.Besin.Protein100g * oran;
-                    karb += o.Besin.Karbonhidrat100g * oran;
-                    yag += o.Besin.Yag100g * oran;
-                }
+                protein += o.ProteinHesapla() ?? 0;
+                karb += o.KarbonhidratHesapla() ?? 0;
+                yag += o.YagHesapla() ?? 0;
             }
 
             return (Math.Round(kalori, 1), Math.Round(protein, 1), Math.Round(karb, 1), Math.Round(yag, 1));

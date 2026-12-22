@@ -41,3 +41,20 @@ Kontrol(depo.Al(token, 1, zaman.AddDays(1), new[] { 0 }) == null, "Baska tarih o
 Kontrol(depo.Al(token, 1, zaman, new[] { 0, 0 }) == null, "Cift indeks reddedildi");
 Kontrol(depo.Al(token, 1, zaman, new[] { 0 })?.Sonuclar.Count == 1, "Gecerli onay secili ogunu alir");
 Kontrol(depo.Al(token, 1, zaman, new[] { 0 }) == null, "Ayni AI onayi tekrar kullanilamaz");
+
+// Masaüstü öğün anlık görüntüsü (sentetik katalog); eski kayıt korunur.
+var b = new VitaCoreAI.Entities.Besin { Ad = "Örnek", Kategori = "Demo", Kalori100g = 200, Protein100g = 10, Karbonhidrat100g = 20, Yag100g = 5, Lif100g = 4 };
+var o = new VitaCoreAI.Entities.OgunKaydi { Gramaj = 50, Besin = b };
+Kontrol(o.KaloriHesapla() == 100 && o.ProteinHesapla() == 5 && o.LifHesapla() == 2, "Masaustu gramaj ve snapshot");
+b.Kalori100g = 500; b.Protein100g = 50; b.Lif100g = null; b.Ad = "Degisen";
+Kontrol(o.KaloriHesapla() == 100 && o.ProteinHesapla() == 5 && o.LifHesapla() == 2 && o.KayitBesinAdi == "Örnek", "Katalog degisikligi eski ogunu etkilemez");
+o.Gramaj = 150;
+Kontrol(o.KaloriHesapla() == 300 && o.ProteinHesapla() == 15 && o.LifHesapla() == 6, "Ogun duzenleme kayit anini kullanir");
+var eksikLif = new VitaCoreAI.Entities.OgunKaydi { Gramaj = 100, Besin = b };
+eksikLif.KaloriHesapla();
+Kontrol(eksikLif.LifHesapla() == null, "Masaustu bilinmeyen lif sifir olmaz");
+var eskiHareket = new VitaCoreAI.Entities.AktiviteVeSuKaydi { SureDakika = 30, DakikaBasiKalori = 6.5 };
+Kontrol(eskiHareket.TahminiEnerjiKcal == null && eskiHareket.KaloriHesapla() == 0, "Eski sabit aktivite tahmini kullanilmaz");
+var hareket = new VitaCoreAI.Entities.AktiviteVeSuKaydi { TahminiEnerjiKcal = 75.5 };
+Kontrol(hareket.KaloriHesapla() == 75.5, "Kaydedilen aktivite tahmini korunur");
+Kontrol(LifReferansi.Bul("Yulaf Ezmesi") == 10.1 && LifReferansi.Bul("Nohut (Haşlanmış)") == 7.6 && LifReferansi.Bul("Çilek") == 2.0, "Yeni sade besin referanslari");

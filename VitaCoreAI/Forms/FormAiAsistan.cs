@@ -24,7 +24,7 @@ namespace VitaCoreAI.Forms
         {
             _kullaniciId = kullaniciId;
             _seciliTarih = seciliTarih;
-            Text = "VitaCore AI - Akıllı Diyetisyen ve Tarif Asistanı (Gemini)";
+            Text = "VitaCore AI - Beslenme ve Tarif Asistanı (Gemini)";
             Size = new Size(760, 560);
             StartPosition = FormStartPosition.CenterParent;
 
@@ -36,7 +36,7 @@ namespace VitaCoreAI.Forms
             var ustPanel = new PanelControl { Dock = DockStyle.Top, Height = 135, Padding = new Padding(15) };
             Controls.Add(ustPanel);
 
-            btnAnaliz.Text = "Bugünkü Beslenme Durumumu Analiz Et (AI Diyetisyen)";
+            btnAnaliz.Text = "Seçili günün beslenme kayıtlarını değerlendir";
             btnAnaliz.Location = new Point(15, 15);
             btnAnaliz.Size = new Size(710, 38);
             btnAnaliz.Appearance.Font = new Font("Segoe UI", 10, FontStyle.Bold);
@@ -55,7 +55,7 @@ namespace VitaCoreAI.Forms
             txtMalzemeler.Properties.NullValuePrompt = "Örn: tavuk göğsü, kabak, yoğurt, zeytinyağı...";
             ustPanel.Controls.Add(txtMalzemeler);
 
-            btnTarif.Text = "Kalan Kaloriye Göre Tarif Öner";
+            btnTarif.Text = "Malzemelerle Tarif Öner";
             btnTarif.Location = new Point(515, 86);
             btnTarif.Size = new Size(210, 30);
             btnTarif.Click += BtnTarif_Click;
@@ -64,7 +64,7 @@ namespace VitaCoreAI.Forms
             memoSonuc.Dock = DockStyle.Fill;
             memoSonuc.Properties.ReadOnly = true;
             memoSonuc.Properties.Appearance.Font = new Font("Segoe UI", 10.5f);
-            memoSonuc.Text = "Merhaba! Yukarıdaki butonları kullanarak günlük beslenme analizini alabilir veya elindeki malzemelere göre fit tarif oluşturabilirsin.";
+            memoSonuc.Text = "Merhaba! Yukarıdaki butonları kullanarak günlük beslenme analizini alabilir veya elindeki malzemelere göre yemek tarifi oluşturabilirsin.";
             Controls.Add(memoSonuc);
             memoSonuc.BringToFront();
         }
@@ -107,15 +107,9 @@ namespace VitaCoreAI.Forms
             try
             {
                 btnTarif.Enabled = false;
-                memoSonuc.Text = "Gemini AI kalan kalori hakkına uygun sağlıklı tarif hazırlıyor...";
+                memoSonuc.Text = "Gemini AI malzemelerinize uygun tarif hazırlıyor...";
 
-                using var db = new AppDbContext();
-                var kullanici = db.Kullanicilar.Find(_kullaniciId) ?? throw new InvalidOperationException("Profil bulunamadı.");
-                var ogunler = _analizServisi.TariheGoreOgunleriGetir(db, kullanici.Id, _seciliTarih);
-                double alinan = ogunler.Sum(o => o.ToplamKalori);
-                double kalan = Math.Max(200, kullanici.GunlukKaloriHedefi - alinan);
-
-                string tarif = await _aiServisi.MalzemelerleTarifOnerAsync(txtMalzemeler.Text.Trim(), kalan);
+                string tarif = await _aiServisi.MalzemelerleTarifOnerAsync(txtMalzemeler.Text.Trim(), 0);
                 memoSonuc.Text = tarif;
             }
             catch (Exception ex)
